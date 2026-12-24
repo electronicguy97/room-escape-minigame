@@ -1,0 +1,442 @@
+// Plays every room in a headless browser. No install needed beyond Node 22+ and Chrome or Edge.
+//   node tests/run.mjs            all rooms and the frame
+//   node tests/run.mjs runaway    one room only
+//   node tests/run.mjs --shots <folder>   also save pictures of each screen
+//   node tests/run.mjs --packed   the same tests on the packed single file (see build.mjs)
+import { spawn } from 'node:child_process';
+import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+import { build, OUTPUT } from '../build.mjs';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const args = process.argv.slice(2);
+const packed = args.includes('--packed');
+if (packed) args.splice(args.indexOf('--packed'), 1);
+const shotAt = args.indexOf('--shots');
+const shotDir = shotAt >= 0 ? path.resolve(args.splice(shotAt, 2)[1]) : null;
+const only = args[0];
+if (shotDir) mkdirSync(shotDir, { recursive: true });
+const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+const ids = [...readFileSync(path.join(ROOT, 'index.html'), 'utf8').matchAll(/rooms\/([\w-]+)\.js/g)].map((m) => m[1]);
+const present = ids.filter((id) => existsSync(path.join(ROOT, 'rooms', `${id}.js`)));
+const missing = ids.filter((id) => !present.includes(id));
+if (only && !present.includes(only)) { console.error(`rooms/${only}.js 파일이 없습니다.`); process.exit(2); }
+
+// ---- Browser over the DevTools protocol, always headless and with a throwaway profile
+
+const exe = [
+  'C:/Program Files/Google/Chrome/Application/chrome.exe',
+  'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
+].find(existsSync);
+if (!exe) { console.error('Chrome이나 Edge가 없습니다.'); process.exit(2); }
+const profile = mkdtempSync(path.join(tmpdir(), 'escape-test-'));
+// The packed file is tested alone in an empty folder, so a missing piece cannot go unnoticed.
+const alone = mkdtempSync(path.join(tmpdir(), 'escape-packed-'));
+const packedFile = path.join(alone, 'game.html');
+if (packed) writeFileSync(packedFile, build());
+const INDEX = pathToFileURL(packed ? packedFile : path.join(ROOT, 'index.html')).href;
+const browser = spawn(exe, ['--headless=new', '--remote-debugging-port=0', `--user-data-dir=${profile}`,
+  '--no-first-run', '--no-default-browser-check', '--disable-extensions', '--mute-audio', 'about:blank'],
+{ windowsHide: true, stdio: ['ignore', 'ignore', 'pipe'] });
+const endpoint = await new Promise((resolve, reject) => {
+  let log = '';
+  browser.stderr.on('data', (chunk) => {
+    log += chunk;
+    const found = log.match(/ws:\/\/\S+/);
+    if (found) resolve(found[0]);
+  });
+  browser.on('exit', () => reject(new Error(`브라우저가 시작되지 않았습니다.\n${log}`)));
+  setTimeout(() => reject(new Error('브라우저 시작을 15초 기다렸습니다.')), 15000).unref();
+});
+const socket = new WebSocket(endpoint);
+await new Promise((resolve) => socket.addEventListener('open', resolve));
+let lastId = 0;
+const waiting = new Map();
+const pages = new Map();
+socket.addEventListener('message', ({ data }) => {
+  const message = JSON.parse(data);
+  if (message.id) {
+    const { resolve, reject } = waiting.get(message.id);
+    waiting.delete(message.id);
+    if (message.error) reject(new Error(message.error.message)); else resolve(message.result);
+  } else pages.get(message.sessionId)?.(message);
+});
+function send(method, params = {}, sessionId) {
+  const id = ++lastId;
+  socket.send(JSON.stringify({ id, method, params, sessionId }));
+  return new Promise((resolve, reject) => waiting.set(id, { resolve, reject }));
+}
+
+async function openPage({ width = 1000, height = 800, hash = '', touch = false } = {}) {
+  const { browserContextId } = await send('Target.createBrowserContext');
+  const { targetId } = await send('Target.createTarget', { url: 'about:blank', browserContextId });
+  const { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true });
+  const problems = [];
+  const asked = new Map();
+  let loaded;
+  const load = new Promise((resolve) => { loaded = resolve; });
+  pages.set(sessionId, ({ method, params }) => {
+    if (method === 'Page.loadEventFired') loaded();
+    if (method === 'Runtime.exceptionThrown') {
+      const d = params.exceptionDetails;
+      problems.push(`오류: ${d.exception?.description ?? d.text}`);
+    }
+    if (method === 'Runtime.consoleAPICalled' && params.type === 'error') problems.push(`console.error: ${params.args.map((a) => a.description ?? a.value).join(' ')}`);
+    if (method === 'Network.requestWillBeSent' && !/^(file|data|blob|about):/.test(params.request.url)) problems.push(`외부 요청: ${params.request.url}`);
+    if (method === 'Network.requestWillBeSent') asked.set(params.requestId, params.request.url);
+    // Room and art files that do not exist yet are allowed to fail.
+    if (method === 'Network.loadingFailed' && !/(rooms\/[\w-]+|art\/art)\.js$/.test(asked.get(params.requestId))) problems.push(`열리지 않는 파일: ${asked.get(params.requestId)?.slice(0, 120)}`);
+    if (packed && method === 'Network.requestWillBeSent' && !/^(data|blob|about):/.test(params.request.url) && !params.request.url.startsWith(INDEX)) problems.push(`합친 파일 밖을 찾음: ${params.request.url}`);
+    if (method === 'Page.javascriptDialogOpening') {
+      problems.push(`대화 상자: ${params.message}`);
+      send('Page.handleJavaScriptDialog', { accept: true }, sessionId);
+    }
+  });
+  const cdp = (method, params) => send(method, params, sessionId);
+  await Promise.all([cdp('Page.enable'), cdp('Runtime.enable'), cdp('Network.enable'),
+    cdp('Emulation.setFocusEmulationEnabled', { enabled: true }),
+    cdp('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false }),
+    ...(touch ? [cdp('Emulation.setTouchEmulationEnabled', { enabled: true })] : [])]);
+  await cdp('Page.navigate', { url: INDEX + hash });
+  await load;
+
+  async function evaluate(expression) {
+    const { result, exceptionDetails } = await cdp('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true, userGesture: true });
+    if (exceptionDetails) throw new Error(exceptionDetails.exception?.description ?? exceptionDetails.text);
+    return result.value;
+  }
+  return {
+    problems, cdp, evaluate,
+    async until(expression, what, ms = 3000) {
+      const end = Date.now() + ms;
+      while (!(await evaluate(expression))) {
+        if (Date.now() > end) throw new Error(`${what} (${ms / 1000}초 기다림)`);
+        await sleep(30);
+      }
+    },
+    click: (selector) => evaluate(`document.querySelector(${JSON.stringify(selector)}).click()`),
+    text: (selector) => evaluate(`document.querySelector(${JSON.stringify(selector)})?.textContent ?? ''`),
+    async key(key, code, text) {
+      await cdp('Input.dispatchKeyEvent', { type: 'keyDown', key, code: key === ' ' ? 'Space' : key, windowsVirtualKeyCode: code, text });
+      await cdp('Input.dispatchKeyEvent', { type: 'keyUp', key, code: key === ' ' ? 'Space' : key, windowsVirtualKeyCode: code });
+    },
+    center: (selector) => evaluate(`(() => { const b = document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect(); return [b.left + b.width / 2, b.top + b.height / 2]; })()`),
+    async shot(name) {
+      if (!shotDir) return;
+      const { data } = await cdp('Page.captureScreenshot', { format: 'png' });
+      writeFileSync(path.join(shotDir, `${name}.png`), Buffer.from(data, 'base64'));
+    },
+    async noSideScroll(where) {
+      const over = await evaluate('document.documentElement.scrollWidth - innerWidth');
+      check(over <= 0, `${where}: 옆으로 ${over}px 넘칩니다`);
+    },
+    async fits(where) {
+      const over = await evaluate('document.documentElement.scrollHeight - innerHeight');
+      check(over <= 0, `${where}: 1200x700에서 아래로 ${over}px 넘칩니다`);
+    },
+    close: () => send('Target.disposeBrowserContext', { browserContextId }),
+  };
+}
+
+function check(ok, message) { if (!ok) throw new Error(message); }
+
+const CLEARED = '!!document.querySelector(".cleared")';
+
+async function solve(page, id) {
+  await page.evaluate(`Promise.race([
+    (async () => Escape.rooms.find((r) => r.id === ${JSON.stringify(id)}).solve(document.querySelector('.stage')))(),
+    new Promise((_, no) => setTimeout(() => no(new Error('solve가 30초 안에 끝나지 않습니다')), 30000)),
+  ])`);
+  await page.until(CLEARED, 'solve가 끝났는데 방을 나오지 못했습니다');
+}
+
+// ---- Tests
+
+const plain = [];
+const tests = [];
+const test = (name, run) => tests.push({ name, run });
+
+for (const id of only ? [only] : present) {
+  test(`${id}: 약속한 모양`, async () => {
+    const source = readFileSync(path.join(ROOT, 'rooms', `${id}.js`), 'utf8');
+    const page = await openPage({ hash: `#${id}` });
+    const room = await page.evaluate(`(() => { const all = Escape.rooms.filter((r) => r.id === '${id}'); const r = all[0];
+      return r && { count: all.length, title: r.title, maker: r.maker, mount: typeof r.mount, solve: typeof r.solve, solveText: String(r.solve) }; })()`);
+    check(room, `addRoom의 id가 파일 이름 ${id}와 다릅니다`);
+    check(room.count === 1, '같은 id로 두 번 등록했습니다');
+    check(room.title && room.maker && room.mount === 'function' && room.solve === 'function', 'title, maker, mount, solve가 모두 있어야 합니다');
+    check(!/\bclear\s*\(/.test(room.solveText), 'solve 안에서 clear()를 부릅니다');
+    const banned = source.match(/\b(alert|prompt|fetch|import|window\.open|window\.confirm|requestFullscreen|localStorage)\s*\(|onbeforeunload|XMLHttpRequest/);
+    check(!banned, `쓰지 않기로 한 것: ${banned?.[0]}`);
+    const loose = await page.evaluate(`(() => {
+      const bad = [];
+      const walk = (rules) => { for (const rule of rules) {
+        if (rule.selectorText) { for (const s of rule.selectorText.split(',')) if (!s.trim().startsWith('.room-${id}')) bad.push(s.trim()); }
+        else if (rule.cssRules && rule.type !== CSSRule.KEYFRAMES_RULE) walk(rule.cssRules);
+      } };
+      for (const style of document.querySelectorAll('style:not([data-frame])')) walk(style.sheet.cssRules);
+      return bad; })()`);
+    check(loose.length === 0, `.room-${id} 밖에 닿는 스타일: ${loose.join(' / ')}`);
+    return page;
+  });
+
+  for (const width of [1000, 360]) {
+    test(`${id}: 폭 ${width}에서 통과`, async () => {
+      const page = await openPage({ hash: `#${id}`, width });
+      await page.noSideScroll('시작할 때');
+      await page.shot(`${id}-${width}`);
+      await solve(page, id);
+      await page.noSideScroll('나온 뒤');
+      return page;
+    });
+  }
+
+  test(`${id}: 마구 누르고 처음부터 다시 해도 통과`, async () => {
+    const page = await openPage({ hash: `#${id}` });
+    const fresh = await page.evaluate('document.querySelector(".stage").innerHTML');
+    await page.evaluate(`(async () => {
+      for (let i = 0; i < 40 && !${CLEARED}; i += 1) {
+        const all = [...document.querySelectorAll('.stage :is(button, input, select, a, [role], [tabindex])')];
+        if (!all.length) break;
+        all[(i * 7) % all.length].click();
+        await new Promise((r) => setTimeout(r, 15));
+      }
+    })()`);
+    if (await page.evaluate(CLEARED)) {
+      // Mashing happened to escape, so come back in through a fresh page load.
+      await page.close();
+      const again = await openPage({ hash: `#${id}` });
+      await again.click('.restart-button');
+      await solve(again, id);
+      return again;
+    }
+    await page.noSideScroll('마구 누른 뒤');
+    await page.click('.restart-button');
+    check(await page.evaluate('document.querySelector(".stage").innerHTML') === fresh, '처음부터 다시 시작한 모습이 처음과 다릅니다');
+    await solve(page, id);
+    return page;
+  });
+}
+
+// Pixel art rooms must fit a 1200x700 window, hints included.
+for (const id of only ? [only] : present) {
+  test(`${id}: 1200x700에서 한눈에 보임`, async () => {
+    const page = await openPage({ hash: `#${id}`, width: 1200, height: 700 });
+    await page.shot(`${id}-1200`);
+    if (!(await page.evaluate(`!!Escape.rooms.find((r) => r.id === '${id}').art`))) { plain.push(id); return page; }
+    await page.fits('시작할 때');
+    for (let i = 0; i < 3; i += 1) await page.click('.hint-button');
+    await page.shot(`${id}-1200-hints`);
+    await page.fits('힌트를 다 연 뒤');
+    await page.click('.restart-button');
+    await solve(page, id);
+    await page.shot(`${id}-1200-cleared`);
+    await page.fits('나온 뒤');
+    return page;
+  });
+}
+
+let hintless = [];
+if (!only) {
+  test('hints.js: 방마다 세 개', async () => {
+    const page = await openPage();
+    const counts = await page.evaluate('Object.fromEntries(Object.entries(HINTS).map(([id, list]) => [id, list.length]))');
+    for (const [id, count] of Object.entries(counts)) {
+      check(ids.includes(id), `없는 방의 힌트: ${id}`);
+      check(count === 3, `${id}: 힌트가 ${count}개입니다`);
+    }
+    hintless = present.filter((id) => !counts[id]);
+    return page;
+  });
+
+  for (const [width, height] of [[1200, 700], [360, 700]]) {
+    test(`처음부터 끝까지 이어서 통과 (${width}x${height})`, async () => {
+      const page = await openPage({ width, height });
+      const wide = width === 1200;
+      await page.shot(`start-${width}`);
+      await page.noSideScroll('시작 화면');
+      if (wide) await page.fits('시작 화면');
+      check(await page.evaluate('document.title') === '방탈출 미니게임' && await page.text('.cover-title') === '방탈출 미니게임', '제목이 "방탈출 미니게임"이 아닙니다');
+      check(await page.evaluate('document.querySelectorAll(".door").length') === present.length, '문 개수가 방 개수와 다릅니다');
+      await page.click('.exit-button');
+      for (const [i, id] of present.entries()) {
+        check(await page.evaluate(`document.querySelector('.stage').classList.contains('room-${id}')`), `${i + 1}번째 방이 ${id}가 아닙니다`);
+        check(await page.evaluate('document.activeElement.className') === 'room-title', '방이 바뀔 때 초점이 제목으로 가지 않습니다');
+        check(await page.evaluate(`document.querySelectorAll('.door')[${i}].getAttribute('aria-current')`) === 'step', '지금 방 표시가 틀립니다');
+        await solve(page, id);
+        if (i === 0) await page.shot(`cleared-${width}`);
+        check(await page.evaluate('document.querySelectorAll(".door.is-open").length') === i + 1, '나온 방의 문이 열리지 않습니다');
+        await page.click('.exit-button');
+      }
+      check(await page.text('.cover-title') === '밖으로 나왔습니다', '마지막 화면이 나오지 않습니다');
+      check(await page.evaluate('document.querySelectorAll(".makers li").length') === present.length, '마지막 화면의 방 목록이 틀립니다');
+      await page.shot(`ending-${width}`);
+      await page.noSideScroll('마지막 화면');
+      if (wide) await page.fits('마지막 화면');
+      await page.click('.exit-button');
+      check(await page.evaluate('document.querySelectorAll(".door.is-open").length') === 0, '다시 시작했는데 문이 열려 있습니다');
+      return page;
+    });
+  }
+
+  test('틀: 나간 방만 불이 꺼지고 마지막은 새벽이다', async () => {
+    const page = await openPage();
+    await page.evaluate(`(() => {
+      Escape.rooms.length = 0;
+      for (const id of ['a', 'b']) Escape.addRoom({ id, title: id, maker: '시험', art: true, mount(root, api) { root.innerHTML = '<button>가</button>'; root.firstChild.onclick = api.clear; }, solve() {} });
+      window.calls = [];
+      window.Art = { ...window.Art, building: (o) => { calls.push(o.off.join('') + (o.dawn ? '새벽' : '')); return '<i class="fake"></i>'; } };
+    })()`);
+    await page.click('.exit-button');
+    check(await page.evaluate('!!document.querySelector(".stage.is-art")'), 'stage에 is-art가 없습니다');
+    await page.click('.stage button');
+    check(await page.evaluate('!!document.querySelector(".cleared > .fake + .cleared-box") && !document.querySelector(".stage")'), '나온 화면에 건물 그림이 없습니다');
+    await page.click('.exit-button');
+    for (let i = 0; i < 3 && await page.evaluate('document.querySelector(".skip-button").hidden'); i += 1) await page.click('.hint-button');
+    await page.click('.skip-button');
+    check(await page.evaluate('calls.join()') === 'a,a새벽', `건물 그림을 잘못 부릅니다: ${await page.evaluate('calls.join()')}`);
+    return page;
+  });
+
+  test('틀: 힌트, 건너뛰기, 고장 난 방, 늦은 clear, 정리 함수', async () => {
+    const page = await openPage();
+    await page.evaluate(`(() => {
+      window.log = [];
+      delete window.Art; // these made-up rooms are not in the building picture
+      Escape.rooms.length = 0;
+      HINTS.a = ['하나', '둘', '셋'];
+      const blank = { maker: '시험', solve() {} };
+      Escape.addRoom({ ...blank, id: 'a', title: 'A', mount(root, api) { window.oldClear = api.clear; log.push('mount'); return () => log.push('cleanup'); } });
+      Escape.addRoom({ ...blank, id: 'b', title: 'B', mount() { null.x; } });
+      Escape.addRoom({ ...blank, id: 'c', title: 'C', mount(root, api) { api.clear(); return () => log.push('c'); } });
+    })()`);
+    await page.click('.exit-button');
+    const skipHidden = () => page.evaluate('document.querySelector(".skip-button").hidden');
+    for (const [label, hints] of [['힌트 보기 (1/3)', '하나'], ['힌트 보기 (2/3)', '하나둘'], ['답 보기 (3/3)', '하나둘답: 셋']]) {
+      check(await page.text('.hint-button') === label, `힌트 버튼 글이 "${label}"이 아닙니다`);
+      check(await skipHidden(), '힌트를 다 보기 전에 건너뛰기가 나옵니다');
+      await page.click('.hint-button');
+      check(await page.text('.hints') === hints, `힌트가 "${hints}"로 나오지 않습니다`);
+    }
+    check(!(await skipHidden()) && await page.evaluate('document.querySelector(".hint-button").disabled'), '힌트를 다 봐도 건너뛰기가 나오지 않습니다');
+    await page.evaluate('window.staleClear = oldClear');
+    await page.click('.restart-button');
+    await page.evaluate('staleClear()');
+    check(!(await page.evaluate(CLEARED)), '지난 방의 clear가 지금 방을 넘깁니다');
+    check(await page.evaluate('log.join()') === 'mount,cleanup,mount', '다시 시작할 때 정리 함수를 한 번 부르지 않습니다');
+    await page.click('.skip-button');
+    check(await page.evaluate('log.join()') === 'mount,cleanup,mount,cleanup', '건너뛸 때 정리 함수를 부르지 않습니다');
+    check((await page.text('.stage')).includes('고장') && !(await skipHidden()), '고장 난 방을 건너뛸 수 없습니다');
+    check(page.problems.length === 1, '고장 난 방의 오류가 남지 않습니다');
+    page.problems.length = 0;
+    await page.click('.skip-button');
+    check(await page.evaluate(CLEARED) && await page.evaluate('log.at(-1)') === 'c', 'mount 중에 나온 방을 처리하지 못합니다');
+    await page.click('.exit-button');
+    const end = await page.text('.cover');
+    check(end.includes('힌트3번') && end.includes('건너뛴 방2개'), `마지막 화면의 숫자가 틀립니다: ${end}`);
+    return page;
+  });
+}
+
+if (!only || only === 'runaway') {
+  test('runaway: 진짜 마우스로 쫓아가면 다섯 번 뒤 잡힌다', async () => {
+    const page = await openPage({ hash: '#runaway', width: 1200, height: 700 });
+    const mouse = (type, [x, y], extra = {}) => page.cdp('Input.dispatchMouseEvent', { type, x, y, ...extra });
+    const press = async (at) => {
+      await mouse('mouseMoved', at);
+      await mouse('mousePressed', at, { button: 'left', clickCount: 1 });
+      await mouse('mouseReleased', at, { button: 'left', clickCount: 1 });
+    };
+    const height = () => page.evaluate('document.querySelector(".stage").offsetHeight');
+    const before = await height();
+    for (let i = 0; i < 5; i += 1) {
+      await press(await page.center('.stage .btn'));
+      check(!(await page.evaluate(CLEARED)), `${i + 1}번 만에 잡혔습니다`);
+      await sleep(550);
+      await page.shot(`runaway-chase-${i + 1}`);
+    }
+    check(await height() === before, '쫓는 동안 방 높이가 달라집니다');
+    await press(await page.center('.stage .btn'));
+    await page.until(CLEARED, '지친 버튼을 눌러도 나오지 못합니다');
+    return page;
+  });
+
+  test('runaway: 손가락으로 눌러도 다섯 번 뒤 잡힌다', async () => {
+    const page = await openPage({ hash: '#runaway', width: 360, touch: true });
+    const height = () => page.evaluate('document.querySelector(".stage")?.offsetHeight');
+    const before = await height();
+    let taps = 0;
+    while (!(await page.evaluate(CLEARED)) && taps < 12) {
+      const [x, y] = await page.center('.stage .btn');
+      await page.cdp('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+      await page.cdp('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+      taps += 1;
+      await sleep(550);
+      await page.shot(`runaway-tap-${taps}`);
+      if (taps === 5) check(await height() === before, '좁은 화면에서 방 높이가 달라집니다');
+    }
+    check(taps === 6, `손가락으로 ${taps}번 눌렀습니다(6번이어야 함)`);
+    return page;
+  });
+
+  test('runaway: 움직임을 줄여도 지치는 모습이 단계마다 다르다', async () => {
+    const page = await openPage({ hash: '#runaway', width: 360 });
+    await page.cdp('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
+    const looks = [];
+    for (let i = 0; i <= 5; i += 1) {
+      if (i) {
+        const [x, y] = await page.center('.stage .btn');
+        await page.cdp('Input.dispatchMouseEvent', { type: 'mouseMoved', x, y });
+        await sleep(330);
+      }
+      looks.push(await page.evaluate(`[...document.querySelectorAll('.stage .runner img')].filter((i) => i.offsetWidth).map((i) => i.dataset.art).join()`));
+    }
+    check(new Set(looks).size === 6, `모습이 ${new Set(looks).size}가지뿐입니다`);
+    await page.shot('runaway-reduced');
+    return page;
+  });
+
+  for (const [name, key, code, text] of [['Enter', 'Enter', 13, '\r'], ['Space', ' ', 32, ' ']]) {
+    test(`runaway: 키보드 Tab, ${name}로 바로 나간다`, async () => {
+      const page = await openPage({ hash: '#runaway' });
+      await page.key('Tab', 9);
+      check(await page.text(':focus') === '확인', 'Tab을 눌러도 확인 버튼으로 가지 않습니다');
+      await page.key(key, code, text);
+      await page.until(CLEARED, '키보드로 눌러도 나오지 못합니다');
+      return page;
+    });
+  }
+}
+
+// ---- Run, a few pages at a time
+
+const started = Date.now();
+const failed = [];
+const queue = [...tests];
+await Promise.all(Array.from({ length: 4 }, async () => {
+  for (let t = queue.shift(); t; t = queue.shift()) {
+    try {
+      const page = await t.run();
+      check(page.problems.length === 0, page.problems.join('\n    '));
+      await page.close();
+      console.log(`통과  ${t.name}`);
+    } catch (error) {
+      failed.push(t.name);
+      console.log(`실패  ${t.name}\n    ${error.message}`);
+    }
+  }
+}));
+if (!only && missing.length) console.log(`아직 없는 방: ${missing.join(', ')}`);
+if (plain.length) console.log(`아직 그림을 넣지 않은 방: ${plain.join(', ')}`);
+if (hintless.length) console.log(`힌트가 아직 없는 방: ${hintless.join(', ')}`);
+console.log(`${tests.length}개 중 ${tests.length - failed.length}개 통과, ${((Date.now() - started) / 1000).toFixed(1)}초`);
+
+await send('Browser.close').catch(() => {});
+await new Promise((resolve) => (browser.exitCode === null ? browser.on('exit', resolve) : resolve()));
+if (!packed && !only && existsSync(OUTPUT) && readFileSync(OUTPUT, 'utf8') !== build()) console.log('합친 파일이 지금 소스와 다릅니다. node build.mjs로 다시 만드세요.');
+rmSync(alone, { recursive: true, force: true });
+try { rmSync(profile, { recursive: true, force: true, maxRetries: 5, retryDelay: 200 }); } catch { /* temp folder, the system clears it */ }
+process.exit(failed.length ? 1 : 0);

@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>방탈출 미니게임</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="frame">
+  <header class="frame-top">
+    <h1 class="room-title" tabindex="-1" hidden></h1>
+    <ol class="doors" aria-label="방 순서"></ol>
+  </header>
+  <main></main>
+  <footer class="frame-foot" hidden>
+    <button type="button" class="frame-button hint-button">힌트 보기</button>
+    <button type="button" class="frame-button restart-button">방 처음부터</button>
+    <button type="button" class="frame-button skip-button" hidden>이 방 건너뛰기</button>
+    <ol class="hints" aria-live="polite"></ol>
+  </footer>
+</div>
+<script src="art/art.js"></script>
+<script src="shell.js"></script>
+<script src="hints.js"></script>
+<!-- Rooms play in this order. A missing file is simply left out. -->
+<script src="rooms/runaway.js"></script>
+<script src="rooms/consent.js"></script>
+<script src="rooms/disguise.js"></script>
+<script src="rooms/confirm.js"></script>
+<script src="rooms/progress.js"></script>
+<script src="rooms/switch.js"></script>
+<script src="rooms/form.js"></script>
+</body>
+</html>

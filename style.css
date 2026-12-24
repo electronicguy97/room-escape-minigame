@@ -1,0 +1,250 @@
+/* Pixel frame, shared parts and the place of each room's panel. Other room styles live in rooms/<id>.js.
+   One picture cell is --k wide: 3px on a 1200px screen, 1.5px on a 360px phone. */
+
+@font-face { font-family: Pixel; src: url(art/Galmuri9.woff2) format("woff2"); }
+@font-face { font-family: PixelTitle; src: url(art/Galmuri11-Bold.woff2) format("woff2"); }
+
+:root {
+  color-scheme: dark;
+  --night: #0f1226;
+  --edge: #0a0c1a;
+  --exit: #1b7a4b;
+  --exit-light: #7fd89c;
+  --exit-dark: #0c4a35;
+  /* Surface colours. .is-paper and rooms without a picture switch to the light set. */
+  --ink: #fff6d8;
+  --ink-soft: #cbbf9f;
+  --line: #4c607a;
+  --paper: #25304a;
+  --shade: #3d4d63;
+  --shade-light: #6b7f8c;
+  --shade-dark: #18203a;
+  --warn: #f7b255;
+  --focus: #ffe07a;
+}
+
+.is-paper, .stage:not(.is-art) {
+  --ink: #1b1f3b;
+  --ink-soft: #5a4636;
+  --line: #b49a74;
+  --paper: #fff6d8;
+  --shade: #dcc9a0;
+  --shade-light: #fffbe8;
+  --shade-dark: #a5875c;
+  --warn: #942a37;
+  --focus: #213a72;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+body {
+  margin: 0;
+  background: var(--night);
+  color: var(--ink);
+  font: 16.67px/1.5 Pixel, "Malgun Gothic", "Apple SD Gothic Neo", sans-serif;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+
+button, input, select, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+button:disabled { cursor: default; }
+:focus-visible { outline: 3px solid var(--focus); outline-offset: 5px; }
+h1, p, ol, dl, dd { margin: 0; }
+img { image-rendering: pixelated; user-select: none; }
+
+/* Frame */
+
+.frame { max-width: 1200px; margin: 0 auto; }
+
+.frame-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  min-height: 44px;
+  padding: 0 12px;
+}
+.is-start .frame-top, .is-ending .frame-top { display: none; }
+
+.room-title { font: 400 20px/1.3 PixelTitle, Pixel, sans-serif; }
+.room-title:focus, .cover-title:focus { outline: none; }
+
+.doors { display: flex; flex: none; gap: 6px; padding: 0; list-style: none; }
+.door { width: 15px; height: 24px; background: #6b3a3a; box-shadow: inset 3px 3px #94553f, inset -3px 0 #45263a; }
+.door.is-now { background: #ffe07a; box-shadow: 0 0 0 3px var(--exit); }
+.door.is-open { background: var(--edge); box-shadow: inset 3px 3px #94553f, inset -3px 0 #94553f; }
+.door.is-skipped { background: none; box-shadow: inset 3px 3px #4c607a, inset -3px -3px #4c607a; }
+
+.frame-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 56px; padding: 6px 12px; }
+.frame-button {
+  min-height: 40px;
+  padding: 4px 14px;
+  background: #25304a;
+  border: 0;
+  box-shadow: inset 0 -3px #18203a, inset 0 3px #3d4d63;
+}
+.frame-button:hover:not(:disabled) { background: #3d4d63; }
+.frame-button:disabled { color: #a6b8b4; }
+.hints { flex: 1 1 100%; padding: 0; list-style: none; }
+.hints:empty { display: none; }
+.hints li + li { margin-top: 6px; }
+
+.exit-button {
+  min-height: 48px;
+  padding: 6px 28px;
+  background: var(--exit);
+  color: #fff;
+  border: 0;
+  box-shadow: inset 3px 3px var(--exit-light), inset -3px -3px var(--exit-dark), 0 0 0 3px var(--edge);
+}
+.exit-button:hover { background: #21935b; }
+
+/* Pictures. .scene is the visible window, .art is the whole 400-cell picture behind it. */
+
+.stage.is-art, .cover, .cleared { position: relative; container-type: inline-size; }
+.stage.is-art > *, .cover > *, .cleared > * { --k: clamp(1px, 100cqw / 240, 3px); }
+
+.scene { position: relative; overflow: hidden; height: calc(var(--rows, 150) * var(--k)); }
+.art {
+  position: absolute;
+  top: calc(var(--top, 0) * -1 * var(--k));
+  left: clamp(100cqw - 400 * var(--k), 50cqw - var(--cx, 200) * var(--k), 0px);
+  width: calc(400 * var(--k));
+  height: calc(200 * var(--k));
+}
+.back { display: block; width: 100%; }
+.at {
+  position: absolute;
+  left: calc(var(--x) * var(--k));
+  top: calc(var(--y) * var(--k));
+  width: calc(var(--w) * var(--k));
+  height: calc(var(--h) * var(--k));
+}
+.sprite { pointer-events: none; }
+.pic { display: block; width: calc(var(--w) * var(--size, var(--k, 1.5px))); height: auto; }
+
+.building { --cx: 282; --rows: 214; --top: 20; }
+.building .art { height: calc(234 * var(--k)); }
+.building .sprite { transition: opacity 600ms steps(4); }
+
+/* Start, between rooms, ending */
+
+.cover-box, .cleared-box { padding: 20px 16px 24px; }
+.cover, .cleared { display: flex; flex-direction: column-reverse; }
+.cover-title { font: 400 48px/1.2 PixelTitle, Pixel, sans-serif; text-shadow: 3px 3px var(--edge); text-wrap: balance; }
+.cover-text, .cleared-why { margin-top: 14px; text-wrap: pretty; }
+.cleared-title { font: 400 36px/1.2 PixelTitle, Pixel, sans-serif; }
+.cover-box .exit-button, .cleared-box .exit-button { margin-top: 20px; }
+.records { display: flex; flex-wrap: wrap; gap: 8px 32px; margin-top: 14px; }
+.records dt { color: var(--ink-soft); }
+.records dd { font: 400 24px/1.3 PixelTitle, Pixel, sans-serif; }
+.makers { margin-top: 14px; padding: 0; list-style: none; border-top: 3px solid var(--line); }
+.makers li { display: flex; justify-content: space-between; gap: 12px; padding: 4px 0; }
+.makers li span:last-child { flex: none; }
+
+/* Inside a room */
+
+.goal { position: relative; z-index: 2; padding: 8px 12px; }
+.say { min-height: 1.5em; }
+.small { color: var(--ink-soft); }
+
+.stage.is-art > .panel { --size: 1.5px; padding: 14px 12px; background: var(--paper); color: var(--ink); box-shadow: inset 0 3px var(--shade-light), inset 0 -3px var(--shade-dark); }
+
+/* Rooms that have no picture yet */
+.stage:not(.is-art) { max-width: 760px; min-height: 400px; margin: 0 auto; padding: 24px; background: var(--paper); color: var(--ink); }
+
+.btn {
+  min-height: 44px;
+  padding: 6px 18px;
+  background: var(--shade);
+  color: var(--ink);
+  border: 0;
+  box-shadow: inset 3px 3px var(--shade-light), inset -3px -3px var(--shade-dark), 0 0 0 3px var(--edge);
+}
+.btn:hover:not(:disabled) { filter: brightness(1.12); }
+.btn:active:not(:disabled) { box-shadow: inset 3px 3px var(--shade-dark), inset -3px -3px var(--shade-light), 0 0 0 3px var(--edge); }
+.btn:disabled { opacity: 0.6; }
+.btn-strong { background: #942a37; color: #fff6d8; box-shadow: inset 3px 3px #ee6f42, inset -3px -3px #5e1b38, 0 0 0 3px var(--edge); }
+.btn-strong:active:not(:disabled) { box-shadow: inset 3px 3px #5e1b38, inset -3px -3px #ee6f42, 0 0 0 3px var(--edge); }
+.btn-quiet { background: none; box-shadow: none; text-decoration: underline; text-underline-offset: 5px; }
+
+.stack { display: flex; flex-direction: column; align-items: stretch; gap: 14px; }
+.stack > .btn { align-self: flex-start; }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
+.input { width: 100%; min-height: 44px; padding: 6px 12px; background: var(--paper); color: var(--ink); border: 3px solid var(--ink-soft); border-radius: 0; }
+/* A cream label, for example a price on a shelf edge */
+.price-tag { display: inline-block; padding: 0 8px; background: #ece0b8; color: #1b1f3b; box-shadow: 0 0 0 3px var(--edge); }
+.check { display: flex; align-items: flex-start; gap: 12px; min-height: 44px; padding: 6px 0; cursor: pointer; }
+.check input {
+  flex: none;
+  appearance: none;
+  width: 24px;
+  height: 24px;
+  margin: 0;
+  background: var(--shade-light);
+  border: 3px solid var(--ink);
+}
+.check input:checked { background: var(--ink); box-shadow: inset 0 0 0 3px var(--shade-light); }
+
+/* What a phone shows of each picture: middle column, first row, rows */
+.room-runaway  { --cx: 200; --top: 13; --rows: 187; }
+.room-consent  { --cx: 112; --top: 13; --rows: 147; }
+.room-disguise { --cx: 290; --top: 13; --rows: 165; }
+.room-confirm  { --cx: 100; --top: 13; --rows: 145; }
+.room-progress { --cx: 100; --top: 13; --rows: 160; }
+.room-switch   { --cx: 172; --top: 13; --rows: 137; }
+.room-form     { --cx: 185; --top: 72; --rows: 110; }
+
+@media (min-width: 1100px) {
+  body { font-size: 20px; line-height: 1.4; }
+  .frame-top { padding: 0 18px; }
+  .room-title { font-size: 24px; }
+  .frame-foot { flex-wrap: nowrap; height: 56px; padding: 0 18px; }
+  .frame-button { flex: none; min-height: 40px; }
+  /* One row beside the buttons: only the newest hint, so the page never needs scrolling. */
+  .hints { flex: 1; margin-left: 12px; line-height: 24px; }
+  .hints li:not(:last-child) { display: none; }
+
+  .stage.is-art > *, .cover > *, .cleared > * { --k: min(3px, 100cqw / 400); }
+  .stage.is-art { height: calc(200 * min(3px, 100vw / 400)); }
+  .scene { --cx: 200; --top: 0; --rows: 200; }
+  .cover .building { height: min(100vh, 234 * var(--k)); }
+  .cleared .building { height: min(100vh - 44px, 234 * var(--k)); }
+  .building .art { top: auto; bottom: 0; }
+
+  .cover, .cleared { display: block; }
+  .cover-box, .cleared-box { position: absolute; left: 48px; width: 420px; padding: 0; }
+  .is-start .cover-box { top: 150px; }
+  .is-start .cover-box .cover-text { text-shadow: 3px 0 var(--edge), 0 3px var(--edge), -3px 0 var(--edge), 0 -3px var(--edge); }
+  .cover-title { font-size: 60px; }
+  .cleared-box, .is-ending .cover-box { top: 50%; left: 36px; width: 440px; padding: 24px; background: #0f1226; box-shadow: 0 0 0 3px var(--edge), 0 0 0 6px #4c607a; transform: translateY(-50%); }
+  .is-ending .cover-title { font-size: 36px; }
+
+  /* The goal is written on the dark beam at the top of every picture. */
+  .stage.is-art > .goal { position: absolute; inset: 0 0 auto; height: calc(13 * var(--k)); padding: 0 18px; line-height: calc(13 * var(--k)); white-space: nowrap; }
+
+  /* .panel and .over are placed on the picture, in cells. */
+  .stage.is-art > .panel, .stage.is-art > .over {
+    position: absolute;
+    left: calc(var(--px) * var(--k));
+    top: calc(var(--py) * var(--k));
+    width: calc(var(--pw) * var(--k));
+    height: calc(var(--ph) * var(--k));
+  }
+  .stage.is-art > .panel { --size: 3px; padding: 15px 18px; overflow: visible; box-shadow: inset 3px 3px var(--shade-light), inset -3px -3px var(--shade-dark), 0 0 0 3px var(--edge); }
+  .room-consent  > .panel { --px: 224; --py: 19; --pw: 170; --ph: 176; }
+  .room-disguise > .over  { --px: 13;  --py: 44; --pw: 236; --ph: 94; }
+  .room-disguise > .panel { --px: 6;   --py: 156; --pw: 248; --ph: 34; }
+  .room-confirm  > .panel { --px: 192; --py: 19; --pw: 188; --ph: 152; }
+  .room-progress > .panel { --px: 172; --py: 19; --pw: 222; --ph: 160; }
+  .room-switch   > .panel { --px: 1;   --py: 151; --pw: 398; --ph: 48; }
+  .room-form     > .over  { --px: 6;   --py: 17; --pw: 388; --ph: 63; }
+  .room-form     > .panel { --px: 6;   --py: 92; --pw: 102; --ph: 103; }
+  .room-form     > .panel + .panel { --px: 264; --pw: 130; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; transition-duration: 0.01ms !important; }
+}
