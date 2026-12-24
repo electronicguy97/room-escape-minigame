@@ -14,6 +14,10 @@ It takes a few minutes. **The game is in Korean only.**
 
 ## Play
 
+**[Play in your browser](https://electronicguy97.github.io/room-escape-minigame/)**
+
+To keep a copy:
+
 1. Open [room-escape-minigame.html](room-escape-minigame.html) and press **Download raw file**.
 2. Double-click the downloaded file. It opens in your browser.
 

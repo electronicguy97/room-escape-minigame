@@ -14,6 +14,10 @@
 
 ## 하는 법
 
+**[브라우저에서 바로 하기](https://electronicguy97.github.io/room-escape-minigame/)**
+
+파일로 갖고 있으려면:
+
 1. [room-escape-minigame.html](room-escape-minigame.html)을 열고 **Download raw file**을 누릅니다.
 2. 내려받은 파일을 두 번 누르면 브라우저에서 열립니다.
 
