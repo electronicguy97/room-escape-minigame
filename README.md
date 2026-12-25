@@ -4,7 +4,7 @@
 
 Seven small rooms, each with one easy thing to do and a screen that gets in the way. One has an OK button that runs from your mouse. Another has switches that won't tell you whether they are on. Get out of a room and its light goes off in the building.
 
-It takes a few minutes. **The game is in Korean only.**
+It takes a few minutes. The game opens in English, and the **English / 한국어** button at the top changes the language at any point without losing your place.
 
 ![Start screen](images/start.png)
 
@@ -21,16 +21,19 @@ To keep a copy:
 1. Open [room-escape-minigame.html](room-escape-minigame.html) and press **Download raw file**.
 2. Double-click the downloaded file. It opens in your browser.
 
-That one file is the whole game. There is nothing to install and it works offline. Mouse, touch and keyboard all work. If you get stuck, each room has two hints and then the answer.
+That one file is the whole game. There is nothing to install and it works offline. Mouse, touch and keyboard all work. If you get stuck, each room has two hints and then the answer. Your choice of language is remembered.
 
 ## Change it
 
 Open `index.html` to run the game from the source files.
 
-- `rooms/`: one file per room
+- `rooms/`: one file per room, with its texts
 - `hints.js`: the hints (these give the answers away)
 - `shell.js`, `style.css`: everything around the rooms
-- `art/src/`: Python scripts that draw the pictures into `art/art.js`
+- `lang.js`: the choice of language
+- `art/src/`: Python scripts that draw the pictures into `art/art.js`. The signs in the pictures are drawn once in each language.
+
+Every text is a pair, `{ en: '...', ko: '...' }`. The tests fail if one side is missing.
 
 `node build.mjs` packs everything into `room-escape-minigame.html` again.
 
@@ -39,9 +42,10 @@ Open `index.html` to run the game from the source files.
 You need Node.js 22 or later and Chrome or Edge on Windows. The browser runs without a window.
 
 ```
-node tests/run.mjs             # the source files
+node tests/run.mjs             # the source files, in both languages
 node tests/run.mjs --packed    # the packed file
 node tests/run.mjs runaway     # one room
+node tests/run.mjs --lang ko   # one language
 ```
 
 It has only been tested in Chrome on one Windows PC, not on a real phone.
