@@ -694,7 +694,7 @@ if (plain.length) console.log(`아직 그림을 넣지 않은 방: ${plain.join(
 if (hintless.length) console.log(`힌트가 아직 없는 방: ${hintless.join(', ')}`);
 console.log(`${tests.length}개 중 ${tests.length - failed.length}개 통과, ${((Date.now() - started) / 1000).toFixed(1)}초`);
 
-await send('Browser.close').catch(() => {});
+send('Browser.close').catch(() => {}); // the browser can be gone before it answers
 await new Promise((resolve) => (browser.exitCode === null ? browser.on('exit', resolve) : resolve()));
 if (!packed && !only && existsSync(OUTPUT) && readFileSync(OUTPUT, 'utf8') !== build()) console.log('합친 파일이 지금 소스와 다릅니다. node build.mjs로 다시 만드세요.');
 rmSync(alone, { recursive: true, force: true });
