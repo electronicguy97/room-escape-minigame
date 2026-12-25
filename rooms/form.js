@@ -82,7 +82,7 @@
   Escape.addRoom({
     id: 'form',
     title: { en: 'Luggage claim form', ko: '짐 찾아가는 서류' },
-    maker: { en: 'Night Watch', ko: '클로로' },
+    maker: { en: 'Chloro', ko: '클로로' },
     art: true,
     why: {
       en: 'You couldn\'t type in the box, and each rule came out only after you broke it. Sign-up pages do the same thing when they reveal their password rules one failed try at a time.',
