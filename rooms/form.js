@@ -13,28 +13,28 @@
 
   // Each rule stays unknown until a paper breaks it. look is the part that shows what went wrong.
   const RULES = [
-    { text: { en: 'Weight of 20 or more', ko: '무게는 20 이상' }, ok: (picked) => sum(picked) >= 20, look: '.weight', no: { en: 'Too light.', ko: '너무 가볍습니다.' } },
-    { text: { en: 'Three pieces at most', ko: '짐은 세 개까지' }, ok: (picked) => picked.length <= 3, look: '.ring', no: { en: 'Too much luggage.', ko: '짐이 너무 많습니다.' } },
-    { text: { en: 'Weight must be odd', ko: '무게는 홀수' }, ok: (picked) => sum(picked) % 2 === 1, look: '.weight', no: { en: 'We do not take even numbers.', ko: '짝수는 안 받습니다.' } },
+    { text: { en: 'Weight of at least 20', ko: '무게는 20 이상' }, ok: (picked) => sum(picked) >= 20, look: '.weight', no: { en: 'Too light.', ko: '너무 가볍습니다.' } },
+    { text: { en: 'No more than three pieces', ko: '짐은 세 개까지' }, ok: (picked) => picked.length <= 3, look: '.ring', no: { en: 'Too many pieces.', ko: '짐이 너무 많습니다.' } },
+    { text: { en: 'Weight must be an odd number', ko: '무게는 홀수' }, ok: (picked) => sum(picked) % 2 === 1, look: '.weight', no: { en: 'We don\'t accept even numbers.', ko: '짝수는 안 받습니다.' } },
     { text: { en: 'The cat stays here', ko: '고양이는 두고 가기' }, ok: (picked) => !picked.some((item) => item.id === 'cat'), look: '.load [data-art="form/cat"]',
       no: { en: 'The cat works here.', ko: '고양이는 직원입니다.' } },
   ];
   const PATIENCE = 5;
   const WORDS = {
-    goal: { en: 'Fill in the weight of the luggage you are taking and hand in the form.', ko: '가져갈 짐의 무게를 채워 서류를 내면 나갑니다.' },
+    goal: { en: 'Fill in the weight of the luggage you\'re taking, then hand in the form.', ko: '가져갈 짐의 무게를 채워 서류를 내면 나갑니다.' },
     shelf: { en: 'Luggage in storage', ko: '보관 중인 짐' },
     unknown: { en: 'Wt. ?', ko: '무게 ?' },
     tag: { en: (weight) => `Wt. ${weight}`, ko: (weight) => `무게 ${weight}` },
     weight: { en: 'Luggage weight', ko: '짐 무게' },
     send: { en: 'Hand it in', ko: '서류 내기' },
     rules: { en: 'Rules so far', ko: '지금까지 나온 조건' },
-    caught: { en: ' (this one)', ko: ' (걸림)' },
+    caught: { en: ' (not met)', ko: ' (걸림)' },
     scale: { en: (weight) => `Scale ${weight}`, ko: (weight) => `저울 ${weight}` },
-    noTyping: { en: 'This box reads the scale, not your typing.', ko: '글자 말고 저울만 읽습니다.' },
-    returned: { en: (n, no) => `Rejection ${n}. ${no}`, ko: (n, no) => `${n}번째 반려. ${no}` },
-    aside: { en: 'The clerk has written down every weight for you. The three heaviest add up to an even number.', ko: '직원이 무게를 다 적어 주었습니다. 가장 무거운 세 개를 더하면 짝수입니다.' },
-    spoken: { en: (n, no, rule) => `Rejection ${n}. ${no} Rule: ${rule}.`, ko: (n, no, rule) => `${n}번째 반려. ${no} 조건: ${rule}.` },
-    spokenAside: { en: (n, no, rule, aside) => `Rejection ${n}. ${no} Rule: ${rule}. ${aside}`, ko: (n, no, rule, aside) => `${n}번째 반려. ${no} 조건: ${rule}. ${aside}` },
+    noTyping: { en: 'No typing here. This box only reads the scale.', ko: '글자 말고 저울만 읽습니다.' },
+    returned: { en: (n, no) => `Rejection #${n}. ${no}`, ko: (n, no) => `${n}번째 반려. ${no}` },
+    aside: { en: 'The clerk has filled in all the weights for you. The three heaviest add up to an even number.', ko: '직원이 무게를 다 적어 주었습니다. 가장 무거운 세 개를 더하면 짝수입니다.' },
+    spoken: { en: (n, no, rule) => `Rejection #${n}. ${no} Rule: ${rule}.`, ko: (n, no, rule) => `${n}번째 반려. ${no} 조건: ${rule}.` },
+    spokenAside: { en: (n, no, rule, aside) => `Rejection #${n}. ${no} Rule: ${rule}. ${aside}`, ko: (n, no, rule, aside) => `${n}번째 반려. ${no} 조건: ${rule}. ${aside}` },
     items: ITEMS,
     checks: RULES,
   };
@@ -82,10 +82,10 @@
   Escape.addRoom({
     id: 'form',
     title: { en: 'Luggage claim form', ko: '짐 찾아가는 서류' },
-    maker: { en: 'Chloro', ko: '클로로' },
+    maker: { en: 'Night Watch', ko: '클로로' },
     art: true,
     why: {
-      en: 'The box took no typing, and the rules came out one at a time, only after you broke them. Sign-up pages do the same when they reveal their password rules one failed try at a time.',
+      en: 'You couldn\'t type in the box, and each rule came out only after you broke it. Sign-up pages do the same thing when they reveal their password rules one failed try at a time.',
       ko: '입력칸은 글자를 받지 않았고, 조건은 틀려야만 하나씩 나왔습니다. 비밀번호 규칙을 틀릴 때마다 하나씩 알려 주는 가입 화면이 이렇습니다.',
     },
     words: WORDS,

@@ -2,20 +2,20 @@
   // Listed in screen order. Turning an item off turns `wakes` back on.
   const ITEMS = [
     { id: 'first', name: { en: 'First loaf alert', ko: '첫 빵 알림' }, wakes: 'vote',
-      note: { en: 'Turn it off and the unsold loaves turn "Name that bun" back on.', ko: '끄면 남은 빵이 \'빵 이름 투표\'를 다시 켭니다.' } },
+      note: { en: 'Turn this off and the leftover bread switches "Name that bun" back on.', ko: '끄면 남은 빵이 \'빵 이름 투표\'를 다시 켭니다.' } },
     { id: 'sale', name: { en: 'Closing time deals', ko: '마감 할인 소식' } },
-    { id: 'boss', name: { en: 'Regards from the owner', ko: '사장님 안부 문자' }, wakes: 'first',
-      note: { en: 'Turn it off and the owner comes in early and turns "First loaf alert" back on.', ko: '끄면 일찍 나온 사장님이 \'첫 빵 알림\'을 다시 켭니다.' } },
+    { id: 'boss', name: { en: 'Notes from the owner', ko: '사장님 안부 문자' }, wakes: 'first',
+      note: { en: 'Turn this off and the owner gets up early and switches "First loaf alert" back on.', ko: '끄면 일찍 나온 사장님이 \'첫 빵 알림\'을 다시 켭니다.' } },
     { id: 'vote', name: { en: 'Name that bun', ko: '빵 이름 투표' }, wakes: 'sale',
-      note: { en: 'Turn it off and the nameless bun turns "Closing time deals" back on.', ko: '끄면 이름 없는 빵이 \'마감 할인 소식\'을 다시 켭니다.' } },
+      note: { en: 'Turn this off and the bun with no name switches "Closing time deals" back on.', ko: '끄면 이름 없는 빵이 \'마감 할인 소식\'을 다시 켭니다.' } },
     { id: 'cat', name: { en: 'Shop cat attendance report', ko: '가게 고양이 출근 보고' }, wakes: 'boss',
-      note: { en: 'Turn it off and the hurt owner turns "Regards from the owner" back on.', ko: '끄면 서운한 사장님이 \'사장님 안부 문자\'를 다시 켭니다.' } },
+      note: { en: 'Turn this off and the owner feels left out and switches "Notes from the owner" back on.', ko: '끄면 서운한 사장님이 \'사장님 안부 문자\'를 다시 켭니다.' } },
   ];
   const WORDS = {
-    goal: { en: 'Turn off all the news from the bakery, then leave.', ko: '빵집 소식을 모두 끄고 나가세요.' },
-    leave: { en: 'Leave like this', ko: '이대로 나가기' },
+    goal: { en: 'Turn off every message from the bakery, then leave.', ko: '빵집 소식을 모두 끄고 나가세요.' },
+    leave: { en: 'Leave with these settings', ko: '이대로 나가기' },
     woken: { en: (name) => `Back on: ${name}`, ko: (name) => `다시 켜진 항목: ${name}` },
-    tip: { en: 'First turn off the one that keeps waking it.', ko: '다시 켜는 쪽을 먼저 꺼야 합니다.' },
+    tip: { en: 'Turn off whatever keeps switching it on first.', ko: '다시 켜는 쪽을 먼저 꺼야 합니다.' },
     wokenTip: { en: (name, tip) => `Back on: ${name}\n${tip}`, ko: (name, tip) => `다시 켜진 항목: ${name}\n${tip}` },
     left: { en: (n) => `${n} still on.`, ko: (n) => `아직 ${n}개가 켜져 있습니다.` },
     items: ITEMS,
@@ -42,7 +42,7 @@
     maker: { en: 'Customer Outreach', ko: '고객개척' },
     art: true,
     why: {
-      en: 'Turning one thing off here turned another back on. On a real page you would think you were done, and the ads you never wanted would keep coming.',
+      en: 'Whenever you turned one thing off, another came back on. On a real page you\'d think you were done, and the ads you never wanted would keep coming.',
       ko: '항목 하나를 끄면 다른 항목이 다시 켜지는 방이었습니다. 실제 화면이 이러면 다 끈 줄 알고 넘어가 원치 않는 광고를 계속 받습니다.',
     },
     words: WORDS,

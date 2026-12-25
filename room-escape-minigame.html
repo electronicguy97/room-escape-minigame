@@ -600,28 +600,28 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   const WORDS = {
     title: { en: 'Room Escape Minigame', ko: '방탈출 미니게임' },
     about: {
-      en: (n) => `Each of the ${n} rooms here has a screen that is a little unhelpful. Do the one thing a room asks and you are out, and its light goes off.`,
+      en: (n) => `This building has ${n} rooms, and none of them are very helpful. Each one asks you to do a single thing. Do it and you get out, and the light goes off behind you.`,
       ko: (n) => `이 건물의 방 ${n}개는 화면이 조금씩 불친절합니다. 방마다 할 일 하나를 해내면 나가고, 나간 방은 불이 꺼집니다.`,
     },
-    stuck: { en: 'If you get stuck, open a hint. The hints play no tricks.', ko: '막히면 힌트를 여세요. 힌트는 속이지 않습니다.' },
-    enter: { en: 'Go in', ko: '들어가기' },
-    doors: { en: 'Rooms in order', ko: '방 순서' },
+    stuck: { en: 'Stuck? Open a hint. The hints never lie.', ko: '막히면 힌트를 여세요. 힌트는 속이지 않습니다.' },
+    enter: { en: 'Enter', ko: '들어가기' },
+    doors: { en: 'Rooms', ko: '방 순서' },
     door: { en: (n, state) => `Room ${n}, ${state}`, ko: (n, state) => `${n}번 방, ${state}` },
     states: {
-      closed: { en: 'still closed', ko: '아직 닫힘' },
+      closed: { en: 'not opened yet', ko: '아직 닫힘' },
       open: { en: 'you got out', ko: '나옴' },
       skipped: { en: 'skipped', ko: '건너뜀' },
       now: { en: 'you are here', ko: '지금 여기' },
     },
     roomTitle: { en: (n, title) => `Room ${n}. ${title}`, ko: (n, title) => `${n}번 방. ${title}` },
     broken: { en: 'This room is broken. You can skip it with the button below.', ko: '이 방은 고장 났습니다. 아래 버튼으로 건너뛸 수 있습니다.' },
-    out: { en: 'You are out.', ko: '나왔습니다.' },
+    out: { en: 'You got out!', ko: '나왔습니다.' },
     next: { en: 'Next room', ko: '다음 방' },
     outside: { en: 'Go outside', ko: '밖으로' },
-    ending: { en: 'You made it outside', ko: '밖으로 나왔습니다' },
+    ending: { en: 'You made it out', ko: '밖으로 나왔습니다' },
     time: { en: 'Time', ko: '걸린 시간' },
-    seconds: { en: (s) => `${s} s`, ko: (s) => `${s}초` },
-    minutes: { en: (m, s) => `${m} min ${s} s`, ko: (m, s) => `${m}분 ${s}초` },
+    seconds: { en: (s) => `${s} sec`, ko: (s) => `${s}초` },
+    minutes: { en: (m, s) => `${m} min ${s} sec`, ko: (m, s) => `${m}분 ${s}초` },
     hints: { en: 'Hints', ko: '힌트' },
     hintCount: { en: (n) => `${n}`, ko: (n) => `${n}번` },
     skips: { en: 'Skipped rooms', ko: '건너뛴 방' },
@@ -880,38 +880,38 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 // Hints per room id, shown one line at a time from vague to specific. The last one is the answer.
 window.HINTS = {
   runaway: [
-    { en: 'Look at the legs and the sweat. They change every time the button runs.', ko: '달아날 때마다 달라지는 버튼의 다리와 땀을 보세요.' },
-    { en: 'Being chased wears the button out, and it does not run from the keyboard.', ko: '버튼은 쫓길수록 지치고, 키보드는 피하지 않습니다.' },
-    { en: 'Chase the OK button five times. When it is too tired to run, press it.', ko: '확인 버튼을 다섯 번 쫓은 뒤, 지쳐서 멈춘 버튼을 누르세요.' },
+    { en: 'Watch the button\'s legs and sweat. They change every time it runs.', ko: '달아날 때마다 달라지는 버튼의 다리와 땀을 보세요.' },
+    { en: 'Chasing tires the button out, and it never runs from a keyboard.', ko: '버튼은 쫓길수록 지치고, 키보드는 피하지 않습니다.' },
+    { en: 'Chase the OK button five times. Once it\'s too tired to run, press it.', ko: '확인 버튼을 다섯 번 쫓은 뒤, 지쳐서 멈춘 버튼을 누르세요.' },
   ],
   consent: [
-    { en: 'The small print under each name tells you what order to use.', ko: '항목 이름 아래의 작은 글이 끄는 순서를 알려 줍니다.' },
-    { en: 'Before you turn something off, turn off whatever would wake it up again.', ko: '다른 항목을 다시 켜는 항목부터 먼저 끄세요.' },
-    { en: 'Turn off the cat, the owner, the first loaf, the bun vote and the deals, in that order. Then press Leave like this.', ko: '고양이, 사장님, 첫 빵, 이름 투표, 마감 할인 순으로 끄고 이대로 나가기를 누르세요.' },
+    { en: 'The small print under each name tells you what order to go in.', ko: '항목 이름 아래의 작은 글이 끄는 순서를 알려 줍니다.' },
+    { en: 'Before you turn something off, turn off whatever would switch it back on.', ko: '다른 항목을 다시 켜는 항목부터 먼저 끄세요.' },
+    { en: 'Turn off the cat, owner, first loaf, bun and deals, in that order. Then press Leave with these settings.', ko: '고양이, 사장님, 첫 빵, 이름 투표, 마감 할인 순으로 끄고 이대로 나가기를 누르세요.' },
   ],
   disguise: [
     { en: 'Look around the door, not at the buttons for sale.', ko: '파는 버튼 말고 문 주변을 보세요.' },
-    { en: 'A shop door with no handle opens with your foot.', ko: '손잡이 없는 가게 문은 발로 밟아서 엽니다.' },
+    { en: 'If a door has no handle, open it with your foot.', ko: '손잡이 없는 가게 문은 발로 밟아서 엽니다.' },
     { en: 'Press the "Step outside" mat in front of the door.', ko: '문 앞의 "안녕히 가세요" 발판을 누르세요.' },
   ],
   confirm: [
     { en: 'Read each question to the end. OK and Cancel always mean the same thing.', ko: '질문을 끝까지 읽으세요. 확인과 취소의 뜻은 늘 같습니다.' },
-    { en: 'Untangle the piled-up cancels and pick the side that leaves.', ko: '"취소"가 겹친 말을 풀어서, 나가겠다는 쪽을 고르세요.' },
+    { en: 'Untangle the double negatives, then pick the answer that gets you out.', ko: '"취소"가 겹친 말을 풀어서, 나가겠다는 쪽을 고르세요.' },
     { en: 'From question 1, press OK, Cancel, OK, OK, Cancel, Cancel.', ko: '1번 질문부터 확인, 취소, 확인, 확인, 취소, 취소를 차례로 누르세요.' },
   ],
   progress: [
     { en: 'Read the answer buttons, not the progress bar.', ko: '진행률 막대 말고 답 버튼의 글을 보세요.' },
-    { en: 'An answer that gives them something to ask about adds a question. Pick the one that ends the talk.', ko: '이야깃거리가 있는 답은 질문을 늘립니다. 할 말을 끝내는 답을 고르세요.' },
-    { en: 'Any answer to the first two. Then "No", "No need to send it", "Throw them away" and "Hand it in and leave".', ko: '앞의 두 질문은 아무거나 답하고, "없습니다", "보내지 않으셔도 됩니다", "질문지를 버리기", "설문지 내고 나가기"를 차례로 누르세요.' },
+    { en: 'Any answer they can ask more about adds a question. Pick the one that ends the conversation.', ko: '이야깃거리가 있는 답은 질문을 늘립니다. 할 말을 끝내는 답을 고르세요.' },
+    { en: 'Any answer to the first two. Then "No", "No need to send one", "Throw them away" and "Hand it in and leave".', ko: '앞의 두 질문은 아무거나 답하고, "없습니다", "보내지 않으셔도 됩니다", "질문지를 버리기", "설문지 내고 나가기"를 차례로 누르세요.' },
   ],
   switch: [
     { en: 'Look at the picture above, not at the words on the switches.', ko: '스위치의 글자 말고 위의 그림을 보세요.' },
     { en: 'Each switch changes one thing in the picture: the light, the ribbons, the cat or the water.', ko: '스위치를 누르면 그림의 빛, 끈, 고양이, 물 가운데 하나가 바뀝니다.' },
-    { en: 'Press Restart room. Then press Hall light and Floor heating once each, and Open the door.', ko: '방 처음부터를 누른 다음, 복도 등과 바닥 난방을 한 번씩 누르고 문 열기를 누르세요.' },
+    { en: 'Press Restart room. Then press Hall light and Floor heating once each, and then Open the door.', ko: '방 처음부터를 누른 다음, 복도 등과 바닥 난방을 한 번씩 누르고 문 열기를 누르세요.' },
   ],
   form: [
     { en: 'Look at the scale and the luggage, not at the weight box.', ko: '무게 칸 말고 저울과 짐을 보세요.' },
-    { en: 'Press luggage to put it on the scale. Each time you hand in the form, you learn one more rule.', ko: '짐을 눌러 저울에 올리고 서류를 내면 조건이 하나씩 나옵니다.' },
+    { en: 'Press a piece of luggage to put it on the scale. Each time you hand in the form, you find out one more rule.', ko: '짐을 눌러 저울에 올리고 서류를 내면 조건이 하나씩 나옵니다.' },
     { en: 'Put only the plant, the radio and the kettle on the scale, then hand in the form.', ko: '화분, 라디오, 주전자만 저울에 올리고 서류를 내세요.' },
   ],
 };
@@ -935,7 +935,7 @@ window.HINTS = {
   const STEP_MS = 90;
   const POSES = ['stand', 'run1', 'run2', 'tired'];
   const WORDS = {
-    goal: { en: 'Press OK and you are out.', ko: '확인을 누르면 나갑니다.' },
+    goal: { en: 'Press OK to get out.', ko: '확인을 누르면 나갑니다.' },
     ok: { en: 'OK', ko: '확인' },
   };
 
@@ -967,7 +967,7 @@ window.HINTS = {
     maker: { en: 'Product Development', ko: '제품개발' },
     art: true,
     why: {
-      en: 'Five chases wore the button out, and the keyboard could press it from the start. A late ad that pushes a button aside makes you miss it in just this way.',
+      en: 'The button gets tired after five chases, and a keyboard could press it from the start. An ad that loads late and shoves a button aside makes you press the wrong thing in just the same way.',
       ko: '버튼은 다섯 번 쫓기면 지치고, 키보드로는 처음부터 눌렸습니다. 늦게 뜬 광고가 버튼을 밀어내는 화면에서도 이렇게 엉뚱한 곳을 누르게 됩니다.',
     },
     words: WORDS,
@@ -1102,20 +1102,20 @@ window.HINTS = {
   // Listed in screen order. Turning an item off turns `wakes` back on.
   const ITEMS = [
     { id: 'first', name: { en: 'First loaf alert', ko: '첫 빵 알림' }, wakes: 'vote',
-      note: { en: 'Turn it off and the unsold loaves turn "Name that bun" back on.', ko: '끄면 남은 빵이 \'빵 이름 투표\'를 다시 켭니다.' } },
+      note: { en: 'Turn this off and the leftover bread switches "Name that bun" back on.', ko: '끄면 남은 빵이 \'빵 이름 투표\'를 다시 켭니다.' } },
     { id: 'sale', name: { en: 'Closing time deals', ko: '마감 할인 소식' } },
-    { id: 'boss', name: { en: 'Regards from the owner', ko: '사장님 안부 문자' }, wakes: 'first',
-      note: { en: 'Turn it off and the owner comes in early and turns "First loaf alert" back on.', ko: '끄면 일찍 나온 사장님이 \'첫 빵 알림\'을 다시 켭니다.' } },
+    { id: 'boss', name: { en: 'Notes from the owner', ko: '사장님 안부 문자' }, wakes: 'first',
+      note: { en: 'Turn this off and the owner gets up early and switches "First loaf alert" back on.', ko: '끄면 일찍 나온 사장님이 \'첫 빵 알림\'을 다시 켭니다.' } },
     { id: 'vote', name: { en: 'Name that bun', ko: '빵 이름 투표' }, wakes: 'sale',
-      note: { en: 'Turn it off and the nameless bun turns "Closing time deals" back on.', ko: '끄면 이름 없는 빵이 \'마감 할인 소식\'을 다시 켭니다.' } },
+      note: { en: 'Turn this off and the bun with no name switches "Closing time deals" back on.', ko: '끄면 이름 없는 빵이 \'마감 할인 소식\'을 다시 켭니다.' } },
     { id: 'cat', name: { en: 'Shop cat attendance report', ko: '가게 고양이 출근 보고' }, wakes: 'boss',
-      note: { en: 'Turn it off and the hurt owner turns "Regards from the owner" back on.', ko: '끄면 서운한 사장님이 \'사장님 안부 문자\'를 다시 켭니다.' } },
+      note: { en: 'Turn this off and the owner feels left out and switches "Notes from the owner" back on.', ko: '끄면 서운한 사장님이 \'사장님 안부 문자\'를 다시 켭니다.' } },
   ];
   const WORDS = {
-    goal: { en: 'Turn off all the news from the bakery, then leave.', ko: '빵집 소식을 모두 끄고 나가세요.' },
-    leave: { en: 'Leave like this', ko: '이대로 나가기' },
+    goal: { en: 'Turn off every message from the bakery, then leave.', ko: '빵집 소식을 모두 끄고 나가세요.' },
+    leave: { en: 'Leave with these settings', ko: '이대로 나가기' },
     woken: { en: (name) => `Back on: ${name}`, ko: (name) => `다시 켜진 항목: ${name}` },
-    tip: { en: 'First turn off the one that keeps waking it.', ko: '다시 켜는 쪽을 먼저 꺼야 합니다.' },
+    tip: { en: 'Turn off whatever keeps switching it on first.', ko: '다시 켜는 쪽을 먼저 꺼야 합니다.' },
     wokenTip: { en: (name, tip) => `Back on: ${name}\n${tip}`, ko: (name, tip) => `다시 켜진 항목: ${name}\n${tip}` },
     left: { en: (n) => `${n} still on.`, ko: (n) => `아직 ${n}개가 켜져 있습니다.` },
     items: ITEMS,
@@ -1142,7 +1142,7 @@ window.HINTS = {
     maker: { en: 'Customer Outreach', ko: '고객개척' },
     art: true,
     why: {
-      en: 'Turning one thing off here turned another back on. On a real page you would think you were done, and the ads you never wanted would keep coming.',
+      en: 'Whenever you turned one thing off, another came back on. On a real page you\'d think you were done, and the ads you never wanted would keep coming.',
       ko: '항목 하나를 끄면 다른 항목이 다시 켜지는 방이었습니다. 실제 화면이 이러면 다 끈 줄 알고 넘어가 원치 않는 광고를 계속 받습니다.',
     },
     words: WORDS,
@@ -1223,27 +1223,27 @@ window.HINTS = {
   // [label, price, what the shopkeeper says when it is pressed]
   const WARES = [
     [{ en: 'Leave', ko: '나가기' }, { en: '2 whistles', ko: '휘파람 두 번' },
-      { en: 'A display model. It is a pleasure to press, and that is all.', ko: '견본입니다. 눌리는 느낌만 납니다.' }],
+      { en: 'Display model. Lovely to press. Does nothing.', ko: '견본입니다. 눌리는 느낌만 납니다.' }],
     [{ en: 'Open door', ko: '문 열기' }, { en: 'one nap', ko: '낮잠 10분' },
-      { en: 'That one goes on cupboard doors.', ko: '서랍장 문에 다는 버튼입니다.' }],
-    [{ en: 'Really leave', ko: '진짜 나가기' }, { en: 'odd sock', ko: '양말 한 짝' },
-      { en: '"Really" is only the brand name.', ko: '이름만 진짜 나가기입니다.' }],
+      { en: 'That one\'s for cupboard doors.', ko: '서랍장 문에 다는 버튼입니다.' }],
+    [{ en: 'Really leave', ko: '진짜 나가기' }, { en: 'one sock', ko: '양말 한 짝' },
+      { en: '"Really" is just the brand name.', ko: '이름만 진짜 나가기입니다.' }],
     [{ en: 'OK', ko: '확인' }, { en: 'one yawn', ko: '하품 한 번' },
-      { en: 'OK. That is the whole product.', ko: '확인했습니다. 그게 전부입니다.' }],
+      { en: 'It says OK. That\'s all it does.', ko: '확인했습니다. 그게 전부입니다.' }],
     [{ en: 'Exit', ko: '출구' }, { en: 'one rumor', ko: '소문 하나' },
-      { en: 'That is for exits two floors down. We have one floor.', ko: '지하 2층 출구용입니다. 여기는 단층입니다.' }],
+      { en: 'That\'s for basement exits. We don\'t have a basement.', ko: '지하 2층 출구용입니다. 여기는 단층입니다.' }],
     [{ en: 'Close', ko: '닫기' }, { en: '3 buttons', ko: '단추 세 개' },
-      { en: 'The shop door is already closed.', ko: '가게 문은 이미 닫혀 있습니다.' }],
+      { en: 'The shop door is closed already.', ko: '가게 문은 이미 닫혀 있습니다.' }],
   ];
   const WORDS = {
     goal: { en: 'Open the shop door and leave.', ko: '가게 문을 열고 나가세요.' },
     mat: { en: 'Doormat. Step outside', ko: '발판. 안녕히 가세요' },
-    handle: { en: 'Our customers go home with their hands full, so we never put a handle on the door.', ko: '양손 가득 사 가는 분이 많아 문에 손잡이를 달지 않았습니다.' },
+    handle: { en: 'Our customers leave with their hands full, so we never put a handle on the door.', ko: '양손 가득 사 가는 분이 많아 문에 손잡이를 달지 않았습니다.' },
     sample: { en: 'sample', ko: '견본' },
-    nudge: { en: '"Most people open it with a foot."', ko: '"다들 발로 여시던데요."' },
+    nudge: { en: '"Most people just use their feet."', ko: '"다들 발로 여시던데요."' },
     // What the picture shows, for screen readers only.
-    door: { en: 'The door does not budge, but something in front of it gives a little jump.', ko: '문은 꿈쩍하지 않고, 문 앞에서 뭔가 들썩입니다.' },
-    tell: { en: 'The floor sinks a little under your foot and the door clicks.', ko: '발밑이 살짝 꺼지더니 문이 딸깍합니다.' },
+    door: { en: 'The door doesn\'t budge, but something in front of it gives a little jump.', ko: '문은 꿈쩍하지 않고, 문 앞에서 뭔가 들썩입니다.' },
+    tell: { en: 'The floor gives a little under your foot, and the door clicks.', ko: '발밑이 살짝 꺼지더니 문이 딸깍합니다.' },
     glance: { en: 'The shopkeeper looks at the floor.', ko: '주인이 바닥을 봅니다.' },
     wares: WARES,
   };
@@ -1284,7 +1284,7 @@ window.HINTS = {
     maker: { en: 'Product Planning', ko: '상품기획' },
     art: true,
     why: {
-      en: 'The six things that looked like buttons were all for sale, and the doormat opened the door. When the thing to press does not look like it, people go around a page pressing everything.',
+      en: 'Everything that looked like a button was for sale, and it was the doormat that opened the door. When the thing you need doesn\'t look like a button, you end up pressing everything on the page to find it.',
       ko: '버튼처럼 생긴 여섯 개는 모두 파는 물건이었고, 문은 발판이 열었습니다. 누를 수 있는 것이 그렇게 보이지 않으면 실제 화면에서도 하나하나 눌러 보며 찾게 됩니다.',
     },
     words: WORDS,
@@ -1382,25 +1382,25 @@ window.HINTS = {
   // plain: the same question in easy words, shown after STUCK misses on it.
   const QUESTIONS = [
     { yes: true, ask: { en: 'Would you like to leave this room?', ko: '이 방에서 나가시겠습니까?' }, plain: { en: 'Leave?', ko: '나갈까요?' } },
-    { yes: false, ask: { en: 'Cancel your departure?', ko: '나가기를 취소할까요?' }, plain: { en: 'Not leave?', ko: '나가지 말까요?' } },
+    { yes: false, ask: { en: 'Cancel your departure?', ko: '나가기를 취소할까요?' }, plain: { en: 'Stay instead?', ko: '나가지 말까요?' } },
     { yes: true, ask: { en: 'Proceed without canceling your departure?', ko: '나가기를 취소하지 않는 쪽으로 진행할까요?' }, plain: { en: 'Leave as planned?', ko: '그대로 나갈까요?' } },
-    { yes: true, ask: { en: 'Then shall we cancel your stay here?', ko: '그럼 여기 남는 것을 취소할까요?' }, plain: { en: 'Not stay?', ko: '남지 말까요?' } },
+    { yes: true, ask: { en: 'Then shall we cancel your stay?', ko: '그럼 여기 남는 것을 취소할까요?' }, plain: { en: 'So you\'re not staying?', ko: '남지 말까요?' } },
     { yes: false, ask: { en: 'Your stay has been canceled. Cancel that cancellation?', ko: '남는 것을 취소하셨습니다. 그 취소를 취소할까요?' }, plain: { en: 'Stay after all?', ko: '다시 남을까요?' } },
-    { yes: false, ask: { en: 'Last one. You never said you were not leaving. Shall we undo that?', ko: '마지막입니다. 나가지 않겠다는 말씀은 없으셨습니다. 이 사실을 없던 일로 할까요?' },
-      plain: { en: 'Shall we put you down as not leaving?', ko: '나가지 않겠다고 하신 것으로 바꿀까요?' } },
+    { yes: false, ask: { en: 'Last question. You never said you weren\'t leaving. Shall we pretend you did?', ko: '마지막입니다. 나가지 않겠다는 말씀은 없으셨습니다. 이 사실을 없던 일로 할까요?' },
+      plain: { en: 'Shall we say you\'re staying?', ko: '나가지 않겠다고 하신 것으로 바꿀까요?' } },
   ];
   const WORDS = {
-    goal: { en: 'Keep saying that you are leaving, to the very end, and the door opens.', ko: '끝까지 나가겠다고 답하면 문이 열립니다.' },
+    goal: { en: 'Keep saying you want to leave, right to the end, and the door will open.', ko: '끝까지 나가겠다고 답하면 문이 열립니다.' },
     ok: { en: 'OK', ko: '확인' },
-    okMeans: { en: 'Do as the question says', ko: '물어본 대로 합니다' },
+    okMeans: { en: 'Yes, do that', ko: '물어본 대로 합니다' },
     cancel: { en: 'Cancel', ko: '취소' },
-    cancelMeans: { en: 'Do not do as it says', ko: '물어본 대로 하지 않습니다' },
+    cancelMeans: { en: 'No, don\'t do that', ko: '물어본 대로 하지 않습니다' },
     lamps: { en: (on, all) => `${on} of the ${all} lamps by the door are lit.`, ko: (on, all) => `문 옆의 등 ${all}개 중 ${on}개가 켜져 있습니다.` },
     where: { en: (n) => `Question ${n}`, ko: (n) => `${n}번 질문` },
     plainly: { en: (plain) => `In plain words: ${plain}`, ko: (plain) => `쉽게 말하면 이렇습니다. ${plain}` },
-    back: { en: (n) => `That answer means staying, so we are back at question ${n}.`, ko: (n) => `남겠다는 답이라 ${n}번 질문으로 돌아왔습니다.` },
-    again: { en: 'That answer means staying, so here is question 1 again.', ko: '남겠다는 답이라 1번 질문을 다시 여쭙니다.' },
-    againCount: { en: (n) => `That answer means staying, so here is question 1 again. (${n} times now)`, ko: (n) => `남겠다는 답이라 1번 질문을 다시 여쭙니다. (${n}번째)` },
+    back: { en: (n) => `That means you want to stay, so we're back to question ${n}.`, ko: (n) => `남겠다는 답이라 ${n}번 질문으로 돌아왔습니다.` },
+    again: { en: 'That means you want to stay, so here\'s question 1 again.', ko: '남겠다는 답이라 1번 질문을 다시 여쭙니다.' },
+    againCount: { en: (n) => `That means you want to stay, so here's question 1 again. (${n} times so far)`, ko: (n) => `남겠다는 답이라 1번 질문을 다시 여쭙니다. (${n}번째)` },
     questions: QUESTIONS,
   };
   const STUCK = 4;
@@ -1424,11 +1424,11 @@ window.HINTS = {
 
   Escape.addRoom({
     id: 'confirm',
-    title: { en: 'Are you sure you want to leave', ko: '정말 나가시겠습니까' },
+    title: { en: 'Are you sure you want to leave?', ko: '정말 나가시겠습니까' },
     maker: { en: 'Business Review', ko: '사업검증' },
     art: true,
     why: {
-      en: 'OK and Cancel meant the same thing all along. Only the questions were tangled. A real button is easier to trust when it says what will happen, like "Cancel booking" and "Keep booking".',
+      en: 'OK and Cancel meant the same thing all along. Only the questions got twisted. Buttons that say what will happen, like "Cancel booking" and "Keep booking", are much harder to mix up.',
       ko: '확인과 취소는 내내 같은 뜻이었고 질문만 꼬였습니다. 실제 버튼에는 "예약 취소", "예약 유지"처럼 일어날 일을 적으면 덜 헷갈립니다.',
     },
     words: WORDS,
@@ -1524,7 +1524,7 @@ window.HINTS = {
   const STEPS = [
     {
       percent: 8,
-      ask: { en: 'How long did you sit on the chair in the waiting room?', ko: '대기실 의자에는 얼마나 앉아 계셨습니까?' },
+      ask: { en: 'How long did you sit in the waiting room chair?', ko: '대기실 의자에는 얼마나 앉아 계셨습니까?' },
       answers: [
         [{ en: 'Not long', ko: '잠깐 앉았습니다' }],
         [{ en: 'Quite a while', ko: '꽤 오래 앉았습니다' }],
@@ -1537,7 +1537,7 @@ window.HINTS = {
       answers: [
         [{ en: 'Four', ko: '네 개' }],
         [{ en: 'Three', ko: '세 개' }],
-        [{ en: 'I did not count', ko: '세어 보지 않았습니다' }],
+        [{ en: 'I didn\'t count', ko: '세어 보지 않았습니다' }],
       ],
     },
     {
@@ -1545,42 +1545,42 @@ window.HINTS = {
       ask: { en: 'Is there anything else you would like to say about the chair?', ko: '의자에 대해 더 하실 말씀이 있습니까?' },
       answers: [
         [{ en: 'It was a little high', ko: '조금 높았습니다' }, {
-          ask: { en: 'You say it was a little high. Did your feet reach the floor?', ko: '조금 높았다고 하셔서 여쭙니다. 발은 바닥에 닿았습니까?' },
+          ask: { en: 'You said it was a little high. Did your feet reach the floor?', ko: '조금 높았다고 하셔서 여쭙니다. 발은 바닥에 닿았습니까?' },
           answers: [{ en: 'They did', ko: '닿았습니다' }, { en: 'Only my toes', ko: '발끝만 닿았습니다' }],
         }],
         [{ en: 'No', ko: '없습니다' }],
         [{ en: 'I liked the color', ko: '색이 마음에 들었습니다' }, {
-          ask: { en: 'You say you liked the color. What color was it?', ko: '색이 마음에 들었다고 하셔서 여쭙니다. 무슨 색이었습니까?' },
+          ask: { en: 'You said you liked the color. What color was it?', ko: '색이 마음에 들었다고 하셔서 여쭙니다. 무슨 색이었습니까?' },
           answers: [{ en: 'Brown', ko: '갈색' }, { en: 'Now that you ask, I have no idea', ko: '막상 물으시니 모르겠습니다' }],
         }],
       ],
     },
     {
       percent: 57,
-      ask: { en: 'When should we send the next survey? We will pick up right where we left off.', ko: '다음 설문은 언제 보내 드릴까요? 그때가 되면 바로 이어서 여쭙겠습니다.' },
+      ask: { en: 'When would you like the next survey? As soon as it\'s time, we\'ll carry straight on.', ko: '다음 설문은 언제 보내 드릴까요? 그때가 되면 바로 이어서 여쭙겠습니다.' },
       answers: [
         [{ en: 'In a little while', ko: '조금 뒤에' }, {
-          ask: { en: 'A little while has passed. Did you think about the chair?', ko: '조금 뒤가 되었습니다. 그동안 의자 생각을 하셨습니까?' },
-          answers: [{ en: 'I did', ko: '했습니다' }, { en: 'I did not', ko: '하지 않았습니다' }],
+          ask: { en: 'A little while has passed. Have you been thinking about the chair?', ko: '조금 뒤가 되었습니다. 그동안 의자 생각을 하셨습니까?' },
+          answers: [{ en: 'I have', ko: '했습니다' }, { en: 'I haven\'t', ko: '하지 않았습니다' }],
         }],
         [{ en: 'Next week', ko: '다음 주에' }, {
-          ask: { en: 'Our calendar runs fast, so it is next week already. How is the chair?', ko: '저희 달력은 빨라서 벌써 다음 주입니다. 의자는 잘 지냅니까?' },
-          answers: [{ en: 'It is well', ko: '잘 지냅니다' }, { en: 'We lost touch', ko: '소식을 못 들었습니다' }],
+          ask: { en: 'Our calendar runs fast, so it\'s already next week. How is the chair?', ko: '저희 달력은 빨라서 벌써 다음 주입니다. 의자는 잘 지냅니까?' },
+          answers: [{ en: 'Doing well', ko: '잘 지냅니다' }, { en: 'We\'ve lost touch', ko: '소식을 못 들었습니다' }],
         }],
-        [{ en: 'No need to send it', ko: '보내지 않으셔도 됩니다' }],
+        [{ en: 'No need to send one', ko: '보내지 않으셔도 됩니다' }],
       ],
     },
     {
       percent: 21,
-      ask: { en: 'There are 412 questions we have not asked yet. What shall we do with them?', ko: '아직 여쭙지 않은 질문이 412개 있습니다. 어떻게 할까요?' },
+      ask: { en: 'We still have 412 questions for you. What should we do with them?', ko: '아직 여쭙지 않은 질문이 412개 있습니다. 어떻게 할까요?' },
       answers: [
         [{ en: 'Ask them all at once to save time', ko: '빨리 끝나게 한꺼번에 받기' }, {
-          ask: { en: 'All at once, then. Were the chair and the desk and the window and the plant all well?', ko: '한꺼번에 여쭙니다. 의자와 책상과 창문과 화분은 모두 안녕했습니까?' },
-          answers: [{ en: 'All well', ko: '모두 안녕했습니다' }, { en: 'I cannot speak for the plant', ko: '화분은 잘 모르겠습니다' }],
+          ask: { en: 'All at once, then. How were the chair and the desk and the window and the plant?', ko: '한꺼번에 여쭙니다. 의자와 책상과 창문과 화분은 모두 안녕했습니까?' },
+          answers: [{ en: 'All fine', ko: '모두 안녕했습니다' }, { en: 'I can\'t speak for the plant', ko: '화분은 잘 모르겠습니다' }],
         }],
         [{ en: 'Throw them away', ko: '질문지를 버리기' }],
         [{ en: 'Ask them slowly, one by one', ko: '하나씩 천천히 받기' }, {
-          ask: { en: 'Slowly, then. Did, the chair, have, armrests?', ko: '천천히 여쭙니다. 의자에, 팔걸이가, 있었습니까?' },
+          ask: { en: 'Slowly, then. Did... the chair... have... armrests?', ko: '천천히 여쭙니다. 의자에, 팔걸이가, 있었습니까?' },
           answers: [{ en: 'It did', ko: '있었습니다' }, { en: 'On one side', ko: '한쪽만 있었습니다' }],
         }],
       ],
@@ -1592,12 +1592,12 @@ window.HINTS = {
     },
   ];
   const WORDS = {
-    goal: { en: 'Finish the survey and you are out.', ko: '설문을 끝내면 나갑니다.' },
+    goal: { en: 'Finish the survey to get out.', ko: '설문을 끝내면 나갑니다.' },
     progress: { en: 'Progress', ko: '진행률' },
-    added: { en: (n) => `Questions +${n}`, ko: (n) => `질문 +${n}` },
-    notice: { en: 'Your answers are where the questions come from.', ko: '질문은 답에서 나옵니다.' },
-    pile: { en: (n) => `The question sheets on the desk are piled ${n} high.`, ko: (n) => `책상에 질문지가 ${n}단으로 쌓여 있습니다.` },
-    noPile: { en: 'No more question sheets are piled on the desk.', ko: '책상에 더 쌓인 질문지가 없습니다.' },
+    added: { en: (n) => (n === 1 ? '+1 question' : `+${n} questions`), ko: (n) => `질문 +${n}` },
+    notice: { en: 'Your answers keep giving us questions.', ko: '질문은 답에서 나옵니다.' },
+    pile: { en: (n) => `Question sheets are piled ${n} high on the desk.`, ko: (n) => `책상에 질문지가 ${n}단으로 쌓여 있습니다.` },
+    noPile: { en: 'There is no pile of question sheets on the desk.', ko: '책상에 더 쌓인 질문지가 없습니다.' },
     steps: STEPS,
   };
   // Coming back to the same question creeps closer to 100 and never arrives.
@@ -1621,7 +1621,7 @@ window.HINTS = {
     maker: { en: 'Market Research', ko: '시장조사' },
     art: true,
     why: {
-      en: 'The progress bar had nothing to do with the questions left, and every answer worth asking about added another. When a bar does not show what is left, you cannot decide whether to go on or give up.',
+      en: 'The progress bar had nothing to do with how many questions were left, and any answer they could ask more about added another one. If a bar doesn\'t show what\'s left, you can\'t tell whether to keep going or give up.',
       ko: '진행률은 남은 질문과 상관없이 움직였고, 질문은 답에서 이야깃거리가 나올 때마다 늘었습니다. 진행률이 남은 양과 다르면 계속할지 그만둘지 정할 수 없습니다.',
     },
     words: WORDS,
@@ -1731,7 +1731,7 @@ window.HINTS = {
       id: 'hall', on: true, name: { en: 'Hall light', ko: '복도 등' },
       seen: {
         true: { en: 'Light comes in under the door.', ko: '문 밑 틈으로 빛이 새어 들어옵니다.' },
-        false: { en: 'It is pitch dark under the door.', ko: '문 밑 틈이 캄캄합니다.' },
+        false: { en: 'It\'s dark under the door.', ko: '문 밑 틈이 캄캄합니다.' },
       },
       look: {
         true: { en: 'the knob is on the left and the word showing is OFF', ko: '손잡이는 왼쪽, 보이는 글자는 끔' },
@@ -1746,7 +1746,7 @@ window.HINTS = {
         false: { en: 'The paper ribbons on the wall hang limp.', ko: '벽에 달린 종이 끈이 축 늘어져 있습니다.' },
       },
       look: { true: { en: 'ON', ko: '켜짐' }, false: { en: 'OFF', ko: '꺼짐' } },
-      clue: { en: 'The paper ribbons on the wall are flying. There is a draft from somewhere.', ko: '벽에 달린 종이 끈이 날리고 있습니다. 어디선가 바람이 나옵니다.' },
+      clue: { en: 'The paper ribbons on the wall are blowing about. There must be a draft from somewhere.', ko: '벽에 달린 종이 끈이 날리고 있습니다. 어디선가 바람이 나옵니다.' },
     },
     {
       id: 'floor', on: true, name: { en: 'Floor heating', ko: '바닥 난방' },
@@ -1771,8 +1771,8 @@ window.HINTS = {
     },
   ];
   const WORDS = {
-    goal: { en: 'Turn all four things off and open the door.', ko: '네 가지를 모두 끄고 문을 여세요.' },
-    refusal: { en: 'Something is still on, so the door stays shut.', ko: '아직 켜진 것이 있어 문이 열리지 않습니다.' },
+    goal: { en: 'Turn off all four things, then open the door.', ko: '네 가지를 모두 끄고 문을 여세요.' },
+    refusal: { en: 'Something is still on, so the door won\'t open.', ko: '아직 켜진 것이 있어 문이 열리지 않습니다.' },
     leave: { en: 'Open the door', ko: '문 열기' },
     on: { en: 'ON', ko: '켬' },
     off: { en: 'OFF', ko: '끔' },
@@ -1823,11 +1823,11 @@ window.HINTS = {
 
   Escape.addRoom({
     id: 'switch',
-    title: { en: 'Turn everything off when you leave', ko: '다 끄고 나가세요' },
+    title: { en: 'Turn everything off before you leave', ko: '다 끄고 나가세요' },
     maker: { en: 'Screen Design', ko: '화면설계' },
     art: true,
     why: {
-      en: 'You could not trust the words and shapes on the switches. The picture showed what was really on. A button that only says "ON" might mean that it is on now, or that pressing it turns it on.',
+      en: 'You couldn\'t trust the words or shapes on the switches. The picture showed what was really on. When a button just says "ON", you can\'t tell if it\'s on now or if pressing it turns it on.',
       ko: '스위치의 글자와 모양은 믿을 수 없었고, 진짜 상태는 그림에 있었습니다. "켜짐"이라고만 적힌 버튼은 지금 켜져 있다는 말인지, 누르면 켜진다는 말인지 알 수 없습니다.',
     },
     words: WORDS,
@@ -1921,28 +1921,28 @@ window.HINTS = {
 
   // Each rule stays unknown until a paper breaks it. look is the part that shows what went wrong.
   const RULES = [
-    { text: { en: 'Weight of 20 or more', ko: '무게는 20 이상' }, ok: (picked) => sum(picked) >= 20, look: '.weight', no: { en: 'Too light.', ko: '너무 가볍습니다.' } },
-    { text: { en: 'Three pieces at most', ko: '짐은 세 개까지' }, ok: (picked) => picked.length <= 3, look: '.ring', no: { en: 'Too much luggage.', ko: '짐이 너무 많습니다.' } },
-    { text: { en: 'Weight must be odd', ko: '무게는 홀수' }, ok: (picked) => sum(picked) % 2 === 1, look: '.weight', no: { en: 'We do not take even numbers.', ko: '짝수는 안 받습니다.' } },
+    { text: { en: 'Weight of at least 20', ko: '무게는 20 이상' }, ok: (picked) => sum(picked) >= 20, look: '.weight', no: { en: 'Too light.', ko: '너무 가볍습니다.' } },
+    { text: { en: 'No more than three pieces', ko: '짐은 세 개까지' }, ok: (picked) => picked.length <= 3, look: '.ring', no: { en: 'Too many pieces.', ko: '짐이 너무 많습니다.' } },
+    { text: { en: 'Weight must be an odd number', ko: '무게는 홀수' }, ok: (picked) => sum(picked) % 2 === 1, look: '.weight', no: { en: 'We don\'t accept even numbers.', ko: '짝수는 안 받습니다.' } },
     { text: { en: 'The cat stays here', ko: '고양이는 두고 가기' }, ok: (picked) => !picked.some((item) => item.id === 'cat'), look: '.load [data-art="form/cat"]',
       no: { en: 'The cat works here.', ko: '고양이는 직원입니다.' } },
   ];
   const PATIENCE = 5;
   const WORDS = {
-    goal: { en: 'Fill in the weight of the luggage you are taking and hand in the form.', ko: '가져갈 짐의 무게를 채워 서류를 내면 나갑니다.' },
+    goal: { en: 'Fill in the weight of the luggage you\'re taking, then hand in the form.', ko: '가져갈 짐의 무게를 채워 서류를 내면 나갑니다.' },
     shelf: { en: 'Luggage in storage', ko: '보관 중인 짐' },
     unknown: { en: 'Wt. ?', ko: '무게 ?' },
     tag: { en: (weight) => `Wt. ${weight}`, ko: (weight) => `무게 ${weight}` },
     weight: { en: 'Luggage weight', ko: '짐 무게' },
     send: { en: 'Hand it in', ko: '서류 내기' },
     rules: { en: 'Rules so far', ko: '지금까지 나온 조건' },
-    caught: { en: ' (this one)', ko: ' (걸림)' },
+    caught: { en: ' (not met)', ko: ' (걸림)' },
     scale: { en: (weight) => `Scale ${weight}`, ko: (weight) => `저울 ${weight}` },
-    noTyping: { en: 'This box reads the scale, not your typing.', ko: '글자 말고 저울만 읽습니다.' },
-    returned: { en: (n, no) => `Rejection ${n}. ${no}`, ko: (n, no) => `${n}번째 반려. ${no}` },
-    aside: { en: 'The clerk has written down every weight for you. The three heaviest add up to an even number.', ko: '직원이 무게를 다 적어 주었습니다. 가장 무거운 세 개를 더하면 짝수입니다.' },
-    spoken: { en: (n, no, rule) => `Rejection ${n}. ${no} Rule: ${rule}.`, ko: (n, no, rule) => `${n}번째 반려. ${no} 조건: ${rule}.` },
-    spokenAside: { en: (n, no, rule, aside) => `Rejection ${n}. ${no} Rule: ${rule}. ${aside}`, ko: (n, no, rule, aside) => `${n}번째 반려. ${no} 조건: ${rule}. ${aside}` },
+    noTyping: { en: 'No typing here. This box only reads the scale.', ko: '글자 말고 저울만 읽습니다.' },
+    returned: { en: (n, no) => `Rejection #${n}. ${no}`, ko: (n, no) => `${n}번째 반려. ${no}` },
+    aside: { en: 'The clerk has filled in all the weights for you. The three heaviest add up to an even number.', ko: '직원이 무게를 다 적어 주었습니다. 가장 무거운 세 개를 더하면 짝수입니다.' },
+    spoken: { en: (n, no, rule) => `Rejection #${n}. ${no} Rule: ${rule}.`, ko: (n, no, rule) => `${n}번째 반려. ${no} 조건: ${rule}.` },
+    spokenAside: { en: (n, no, rule, aside) => `Rejection #${n}. ${no} Rule: ${rule}. ${aside}`, ko: (n, no, rule, aside) => `${n}번째 반려. ${no} 조건: ${rule}. ${aside}` },
     items: ITEMS,
     checks: RULES,
   };
@@ -1990,10 +1990,10 @@ window.HINTS = {
   Escape.addRoom({
     id: 'form',
     title: { en: 'Luggage claim form', ko: '짐 찾아가는 서류' },
-    maker: { en: 'Chloro', ko: '클로로' },
+    maker: { en: 'Night Watch', ko: '클로로' },
     art: true,
     why: {
-      en: 'The box took no typing, and the rules came out one at a time, only after you broke them. Sign-up pages do the same when they reveal their password rules one failed try at a time.',
+      en: 'You couldn\'t type in the box, and each rule came out only after you broke it. Sign-up pages do the same thing when they reveal their password rules one failed try at a time.',
       ko: '입력칸은 글자를 받지 않았고, 조건은 틀려야만 하나씩 나왔습니다. 비밀번호 규칙을 틀릴 때마다 하나씩 알려 주는 가입 화면이 이렇습니다.',
     },
     words: WORDS,

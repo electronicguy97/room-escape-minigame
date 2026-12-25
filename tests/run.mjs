@@ -476,7 +476,7 @@ if (!only) {
         check(await page.evaluate('document.querySelectorAll(".door.is-open").length') === i + 1, '나온 방의 문이 열리지 않습니다');
         await page.click('.exit-button');
       }
-      check(await page.text('.cover-title') === say('You made it outside', '밖으로 나왔습니다'), '마지막 화면이 나오지 않습니다');
+      check(await page.text('.cover-title') === say('You made it out', '밖으로 나왔습니다'), '마지막 화면이 나오지 않습니다');
       check(await page.evaluate('document.querySelectorAll(".makers li").length') === present.length, '마지막 화면의 방 목록이 틀립니다');
       await page.shot(`ending-${width}`);
       await page.noSideScroll('마지막 화면');

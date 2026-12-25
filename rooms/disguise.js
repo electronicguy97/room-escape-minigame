@@ -2,27 +2,27 @@
   // [label, price, what the shopkeeper says when it is pressed]
   const WARES = [
     [{ en: 'Leave', ko: '나가기' }, { en: '2 whistles', ko: '휘파람 두 번' },
-      { en: 'A display model. It is a pleasure to press, and that is all.', ko: '견본입니다. 눌리는 느낌만 납니다.' }],
+      { en: 'Display model. Lovely to press. Does nothing.', ko: '견본입니다. 눌리는 느낌만 납니다.' }],
     [{ en: 'Open door', ko: '문 열기' }, { en: 'one nap', ko: '낮잠 10분' },
-      { en: 'That one goes on cupboard doors.', ko: '서랍장 문에 다는 버튼입니다.' }],
-    [{ en: 'Really leave', ko: '진짜 나가기' }, { en: 'odd sock', ko: '양말 한 짝' },
-      { en: '"Really" is only the brand name.', ko: '이름만 진짜 나가기입니다.' }],
+      { en: 'That one\'s for cupboard doors.', ko: '서랍장 문에 다는 버튼입니다.' }],
+    [{ en: 'Really leave', ko: '진짜 나가기' }, { en: 'one sock', ko: '양말 한 짝' },
+      { en: '"Really" is just the brand name.', ko: '이름만 진짜 나가기입니다.' }],
     [{ en: 'OK', ko: '확인' }, { en: 'one yawn', ko: '하품 한 번' },
-      { en: 'OK. That is the whole product.', ko: '확인했습니다. 그게 전부입니다.' }],
+      { en: 'It says OK. That\'s all it does.', ko: '확인했습니다. 그게 전부입니다.' }],
     [{ en: 'Exit', ko: '출구' }, { en: 'one rumor', ko: '소문 하나' },
-      { en: 'That is for exits two floors down. We have one floor.', ko: '지하 2층 출구용입니다. 여기는 단층입니다.' }],
+      { en: 'That\'s for basement exits. We don\'t have a basement.', ko: '지하 2층 출구용입니다. 여기는 단층입니다.' }],
     [{ en: 'Close', ko: '닫기' }, { en: '3 buttons', ko: '단추 세 개' },
-      { en: 'The shop door is already closed.', ko: '가게 문은 이미 닫혀 있습니다.' }],
+      { en: 'The shop door is closed already.', ko: '가게 문은 이미 닫혀 있습니다.' }],
   ];
   const WORDS = {
     goal: { en: 'Open the shop door and leave.', ko: '가게 문을 열고 나가세요.' },
     mat: { en: 'Doormat. Step outside', ko: '발판. 안녕히 가세요' },
-    handle: { en: 'Our customers go home with their hands full, so we never put a handle on the door.', ko: '양손 가득 사 가는 분이 많아 문에 손잡이를 달지 않았습니다.' },
+    handle: { en: 'Our customers leave with their hands full, so we never put a handle on the door.', ko: '양손 가득 사 가는 분이 많아 문에 손잡이를 달지 않았습니다.' },
     sample: { en: 'sample', ko: '견본' },
-    nudge: { en: '"Most people open it with a foot."', ko: '"다들 발로 여시던데요."' },
+    nudge: { en: '"Most people just use their feet."', ko: '"다들 발로 여시던데요."' },
     // What the picture shows, for screen readers only.
-    door: { en: 'The door does not budge, but something in front of it gives a little jump.', ko: '문은 꿈쩍하지 않고, 문 앞에서 뭔가 들썩입니다.' },
-    tell: { en: 'The floor sinks a little under your foot and the door clicks.', ko: '발밑이 살짝 꺼지더니 문이 딸깍합니다.' },
+    door: { en: 'The door doesn\'t budge, but something in front of it gives a little jump.', ko: '문은 꿈쩍하지 않고, 문 앞에서 뭔가 들썩입니다.' },
+    tell: { en: 'The floor gives a little under your foot, and the door clicks.', ko: '발밑이 살짝 꺼지더니 문이 딸깍합니다.' },
     glance: { en: 'The shopkeeper looks at the floor.', ko: '주인이 바닥을 봅니다.' },
     wares: WARES,
   };
@@ -63,7 +63,7 @@
     maker: { en: 'Product Planning', ko: '상품기획' },
     art: true,
     why: {
-      en: 'The six things that looked like buttons were all for sale, and the doormat opened the door. When the thing to press does not look like it, people go around a page pressing everything.',
+      en: 'Everything that looked like a button was for sale, and it was the doormat that opened the door. When the thing you need doesn\'t look like a button, you end up pressing everything on the page to find it.',
       ko: '버튼처럼 생긴 여섯 개는 모두 파는 물건이었고, 문은 발판이 열었습니다. 누를 수 있는 것이 그렇게 보이지 않으면 실제 화면에서도 하나하나 눌러 보며 찾게 됩니다.',
     },
     words: WORDS,

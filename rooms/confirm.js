@@ -3,25 +3,25 @@
   // plain: the same question in easy words, shown after STUCK misses on it.
   const QUESTIONS = [
     { yes: true, ask: { en: 'Would you like to leave this room?', ko: '이 방에서 나가시겠습니까?' }, plain: { en: 'Leave?', ko: '나갈까요?' } },
-    { yes: false, ask: { en: 'Cancel your departure?', ko: '나가기를 취소할까요?' }, plain: { en: 'Not leave?', ko: '나가지 말까요?' } },
+    { yes: false, ask: { en: 'Cancel your departure?', ko: '나가기를 취소할까요?' }, plain: { en: 'Stay instead?', ko: '나가지 말까요?' } },
     { yes: true, ask: { en: 'Proceed without canceling your departure?', ko: '나가기를 취소하지 않는 쪽으로 진행할까요?' }, plain: { en: 'Leave as planned?', ko: '그대로 나갈까요?' } },
-    { yes: true, ask: { en: 'Then shall we cancel your stay here?', ko: '그럼 여기 남는 것을 취소할까요?' }, plain: { en: 'Not stay?', ko: '남지 말까요?' } },
+    { yes: true, ask: { en: 'Then shall we cancel your stay?', ko: '그럼 여기 남는 것을 취소할까요?' }, plain: { en: 'So you\'re not staying?', ko: '남지 말까요?' } },
     { yes: false, ask: { en: 'Your stay has been canceled. Cancel that cancellation?', ko: '남는 것을 취소하셨습니다. 그 취소를 취소할까요?' }, plain: { en: 'Stay after all?', ko: '다시 남을까요?' } },
-    { yes: false, ask: { en: 'Last one. You never said you were not leaving. Shall we undo that?', ko: '마지막입니다. 나가지 않겠다는 말씀은 없으셨습니다. 이 사실을 없던 일로 할까요?' },
-      plain: { en: 'Shall we put you down as not leaving?', ko: '나가지 않겠다고 하신 것으로 바꿀까요?' } },
+    { yes: false, ask: { en: 'Last question. You never said you weren\'t leaving. Shall we pretend you did?', ko: '마지막입니다. 나가지 않겠다는 말씀은 없으셨습니다. 이 사실을 없던 일로 할까요?' },
+      plain: { en: 'Shall we say you\'re staying?', ko: '나가지 않겠다고 하신 것으로 바꿀까요?' } },
   ];
   const WORDS = {
-    goal: { en: 'Keep saying that you are leaving, to the very end, and the door opens.', ko: '끝까지 나가겠다고 답하면 문이 열립니다.' },
+    goal: { en: 'Keep saying you want to leave, right to the end, and the door will open.', ko: '끝까지 나가겠다고 답하면 문이 열립니다.' },
     ok: { en: 'OK', ko: '확인' },
-    okMeans: { en: 'Do as the question says', ko: '물어본 대로 합니다' },
+    okMeans: { en: 'Yes, do that', ko: '물어본 대로 합니다' },
     cancel: { en: 'Cancel', ko: '취소' },
-    cancelMeans: { en: 'Do not do as it says', ko: '물어본 대로 하지 않습니다' },
+    cancelMeans: { en: 'No, don\'t do that', ko: '물어본 대로 하지 않습니다' },
     lamps: { en: (on, all) => `${on} of the ${all} lamps by the door are lit.`, ko: (on, all) => `문 옆의 등 ${all}개 중 ${on}개가 켜져 있습니다.` },
     where: { en: (n) => `Question ${n}`, ko: (n) => `${n}번 질문` },
     plainly: { en: (plain) => `In plain words: ${plain}`, ko: (plain) => `쉽게 말하면 이렇습니다. ${plain}` },
-    back: { en: (n) => `That answer means staying, so we are back at question ${n}.`, ko: (n) => `남겠다는 답이라 ${n}번 질문으로 돌아왔습니다.` },
-    again: { en: 'That answer means staying, so here is question 1 again.', ko: '남겠다는 답이라 1번 질문을 다시 여쭙니다.' },
-    againCount: { en: (n) => `That answer means staying, so here is question 1 again. (${n} times now)`, ko: (n) => `남겠다는 답이라 1번 질문을 다시 여쭙니다. (${n}번째)` },
+    back: { en: (n) => `That means you want to stay, so we're back to question ${n}.`, ko: (n) => `남겠다는 답이라 ${n}번 질문으로 돌아왔습니다.` },
+    again: { en: 'That means you want to stay, so here\'s question 1 again.', ko: '남겠다는 답이라 1번 질문을 다시 여쭙니다.' },
+    againCount: { en: (n) => `That means you want to stay, so here's question 1 again. (${n} times so far)`, ko: (n) => `남겠다는 답이라 1번 질문을 다시 여쭙니다. (${n}번째)` },
     questions: QUESTIONS,
   };
   const STUCK = 4;
@@ -45,11 +45,11 @@
 
   Escape.addRoom({
     id: 'confirm',
-    title: { en: 'Are you sure you want to leave', ko: '정말 나가시겠습니까' },
+    title: { en: 'Are you sure you want to leave?', ko: '정말 나가시겠습니까' },
     maker: { en: 'Business Review', ko: '사업검증' },
     art: true,
     why: {
-      en: 'OK and Cancel meant the same thing all along. Only the questions were tangled. A real button is easier to trust when it says what will happen, like "Cancel booking" and "Keep booking".',
+      en: 'OK and Cancel meant the same thing all along. Only the questions got twisted. Buttons that say what will happen, like "Cancel booking" and "Keep booking", are much harder to mix up.',
       ko: '확인과 취소는 내내 같은 뜻이었고 질문만 꼬였습니다. 실제 버튼에는 "예약 취소", "예약 유지"처럼 일어날 일을 적으면 덜 헷갈립니다.',
     },
     words: WORDS,

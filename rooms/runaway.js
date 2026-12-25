@@ -15,7 +15,7 @@
   const STEP_MS = 90;
   const POSES = ['stand', 'run1', 'run2', 'tired'];
   const WORDS = {
-    goal: { en: 'Press OK and you are out.', ko: '확인을 누르면 나갑니다.' },
+    goal: { en: 'Press OK to get out.', ko: '확인을 누르면 나갑니다.' },
     ok: { en: 'OK', ko: '확인' },
   };
 
@@ -47,7 +47,7 @@
     maker: { en: 'Product Development', ko: '제품개발' },
     art: true,
     why: {
-      en: 'Five chases wore the button out, and the keyboard could press it from the start. A late ad that pushes a button aside makes you miss it in just this way.',
+      en: 'The button gets tired after five chases, and a keyboard could press it from the start. An ad that loads late and shoves a button aside makes you press the wrong thing in just the same way.',
       ko: '버튼은 다섯 번 쫓기면 지치고, 키보드로는 처음부터 눌렸습니다. 늦게 뜬 광고가 버튼을 밀어내는 화면에서도 이렇게 엉뚱한 곳을 누르게 됩니다.',
     },
     words: WORDS,

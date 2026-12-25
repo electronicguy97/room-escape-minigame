@@ -4,7 +4,7 @@
       id: 'hall', on: true, name: { en: 'Hall light', ko: '복도 등' },
       seen: {
         true: { en: 'Light comes in under the door.', ko: '문 밑 틈으로 빛이 새어 들어옵니다.' },
-        false: { en: 'It is pitch dark under the door.', ko: '문 밑 틈이 캄캄합니다.' },
+        false: { en: 'It\'s dark under the door.', ko: '문 밑 틈이 캄캄합니다.' },
       },
       look: {
         true: { en: 'the knob is on the left and the word showing is OFF', ko: '손잡이는 왼쪽, 보이는 글자는 끔' },
@@ -19,7 +19,7 @@
         false: { en: 'The paper ribbons on the wall hang limp.', ko: '벽에 달린 종이 끈이 축 늘어져 있습니다.' },
       },
       look: { true: { en: 'ON', ko: '켜짐' }, false: { en: 'OFF', ko: '꺼짐' } },
-      clue: { en: 'The paper ribbons on the wall are flying. There is a draft from somewhere.', ko: '벽에 달린 종이 끈이 날리고 있습니다. 어디선가 바람이 나옵니다.' },
+      clue: { en: 'The paper ribbons on the wall are blowing about. There must be a draft from somewhere.', ko: '벽에 달린 종이 끈이 날리고 있습니다. 어디선가 바람이 나옵니다.' },
     },
     {
       id: 'floor', on: true, name: { en: 'Floor heating', ko: '바닥 난방' },
@@ -44,8 +44,8 @@
     },
   ];
   const WORDS = {
-    goal: { en: 'Turn all four things off and open the door.', ko: '네 가지를 모두 끄고 문을 여세요.' },
-    refusal: { en: 'Something is still on, so the door stays shut.', ko: '아직 켜진 것이 있어 문이 열리지 않습니다.' },
+    goal: { en: 'Turn off all four things, then open the door.', ko: '네 가지를 모두 끄고 문을 여세요.' },
+    refusal: { en: 'Something is still on, so the door won\'t open.', ko: '아직 켜진 것이 있어 문이 열리지 않습니다.' },
     leave: { en: 'Open the door', ko: '문 열기' },
     on: { en: 'ON', ko: '켬' },
     off: { en: 'OFF', ko: '끔' },
@@ -96,11 +96,11 @@
 
   Escape.addRoom({
     id: 'switch',
-    title: { en: 'Turn everything off when you leave', ko: '다 끄고 나가세요' },
+    title: { en: 'Turn everything off before you leave', ko: '다 끄고 나가세요' },
     maker: { en: 'Screen Design', ko: '화면설계' },
     art: true,
     why: {
-      en: 'You could not trust the words and shapes on the switches. The picture showed what was really on. A button that only says "ON" might mean that it is on now, or that pressing it turns it on.',
+      en: 'You couldn\'t trust the words or shapes on the switches. The picture showed what was really on. When a button just says "ON", you can\'t tell if it\'s on now or if pressing it turns it on.',
       ko: '스위치의 글자와 모양은 믿을 수 없었고, 진짜 상태는 그림에 있었습니다. "켜짐"이라고만 적힌 버튼은 지금 켜져 있다는 말인지, 누르면 켜진다는 말인지 알 수 없습니다.',
     },
     words: WORDS,

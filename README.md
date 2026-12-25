@@ -27,7 +27,7 @@ That one file is the whole game. There is nothing to install and it works offlin
 
 Open `index.html` to run the game from the source files.
 
-- `rooms/`: one file per room, with its texts
+- `rooms/`: one file per room, with its text
 - `hints.js`: the hints (these give the answers away)
 - `shell.js`, `style.css`: everything around the rooms
 - `lang.js`: the choice of language
