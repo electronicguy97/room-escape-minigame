@@ -258,6 +258,22 @@ for (const id of only ? [only] : present) {
     });
   }
 
+  test(`${id}: 눕힌 휴대폰에서 방 그림이 한눈에 들어온다`, async () => {
+    for (const [width, height] of [[844, 390], [568, 320]]) {
+      const page = await openPage({ hash: `#${id}`, width, height });
+      await page.noSideScroll(`${width}x${height}`);
+      await page.tidy(`${width}x${height}`);
+      const [wide, high] = await page.evaluate('(() => { const b = document.querySelector(".scene").getBoundingClientRect(); return [b.width, b.height]; })()');
+      check(high <= height && high > height / 3 && wide > width / 2, `${width}x${height}: 방 그림이 ${wide}x${high}입니다`);
+      await page.shot(`${id}-${width}x${height}`);
+      await solve(page, id);
+      await page.tidy('나온 뒤');
+      if (width === 568) return page;
+      check(page.problems.length === 0, page.problems.join('\n    '));
+      await page.close();
+    }
+  });
+
   test(`${id}: 하던 중에 언어를 바꿔도 그대로 이어진다`, async () => {
     const page = await openPage({ hash: `#${id}`, width: 360 });
     const [here, there] = say(['en', 'ko'], ['ko', 'en']);

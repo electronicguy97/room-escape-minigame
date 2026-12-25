@@ -59,7 +59,14 @@ button { cursor: pointer; }
 button:disabled { cursor: default; }
 :focus-visible { outline: 3px solid var(--focus); outline-offset: 5px; }
 h1, p, ol, dl, dd { margin: 0; }
-img { image-rendering: pixelated; user-select: none; }
+img { image-rendering: pixelated; }
+
+/* Fingers: a long press does not open the browser's picture menu or select a label, a quick second
+   tap does not zoom, and a turned phone does not blow the text up. Pinching still zooms. */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+button, img { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+button { touch-action: manipulation; }
+img { pointer-events: none; }
 
 /* Frame */
 
@@ -128,7 +135,7 @@ img { image-rendering: pixelated; user-select: none; }
 .art {
   position: absolute;
   top: calc(var(--top, 0) * -1 * var(--k));
-  left: clamp(100cqw - 400 * var(--k), 50cqw - var(--cx, 200) * var(--k), 0px);
+  left: min(0px, clamp(100cqw - 400 * var(--k), 50cqw - var(--cx, 200) * var(--k), 0px));
   width: calc(400 * var(--k));
   height: calc(200 * var(--k));
 }
@@ -215,9 +222,15 @@ img { image-rendering: pixelated; user-select: none; }
 .room-switch   { --cx: 172; --top: 13; --rows: 137; }
 .room-form     { --cx: 185; --top: 72; --rows: 110; }
 
-@media (max-width: 1099px) {
+@media (max-width: 640px) {
   .frame-top { flex-wrap: wrap; padding: 6px 12px; }
   .room-title { order: 2; flex: 1 1 100%; }
+}
+
+/* A phone on its side: the whole picture of a room fits the height. */
+@media (max-width: 1099px) and (max-height: 500px) {
+  .stage.is-art > * { --k: clamp(1px, min(100cqw / 240, 100vh / 190), 3px); --k: clamp(1px, min(100cqw / 240, 100dvh / 190), 3px); }
+  .stage.is-art :is(.picture, .scene) { width: 100%; max-width: calc(400 * var(--k)); margin-inline: auto; }
 }
 
 @media (min-width: 1100px) {
@@ -233,8 +246,8 @@ img { image-rendering: pixelated; user-select: none; }
   .stage.is-art > *, .cover > *, .cleared > * { --k: min(3px, 100cqw / 400); }
   .stage.is-art { height: calc(200 * min(3px, 100vw / 400)); }
   .scene { --cx: 200; --top: 0; --rows: 200; }
-  .cover .building { height: min(100vh, 234 * var(--k)); }
-  .cleared .building { height: min(100vh - 44px, 234 * var(--k)); }
+  .cover .building { height: min(100vh, 234 * var(--k)); height: min(100dvh, 234 * var(--k)); }
+  .cleared .building { height: min(100vh - 44px, 234 * var(--k)); height: min(100dvh - 44px, 234 * var(--k)); }
   .building .art { top: auto; bottom: 0; }
 
   /* On the start and the ending the picture reaches up to the edge, so the language stands on it. */
@@ -1961,7 +1974,7 @@ window.HINTS = {
     .room-form .item:focus-visible { outline-offset: 0; }
     .room-form .price-tag { margin: 3px 0; }
     .room-form .load { display: flex; align-items: flex-end; justify-content: center; }
-    .room-form .load .pic { flex: none; cursor: pointer; }
+    .room-form .load .pic { flex: none; cursor: pointer; pointer-events: auto; }
     .room-form .load .pic + .pic { margin-left: calc(var(--lap) * -1 * var(--k)); }
     .room-form .load .is-new { animation: room-form-drop 0.25s steps(4); }
     .room-form .ring { --x: 127; --y: 87; --w: 98; --h: 74; pointer-events: none; }

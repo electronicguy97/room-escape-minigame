@@ -53,7 +53,7 @@
     .room-form .item:focus-visible { outline-offset: 0; }
     .room-form .price-tag { margin: 3px 0; }
     .room-form .load { display: flex; align-items: flex-end; justify-content: center; }
-    .room-form .load .pic { flex: none; cursor: pointer; }
+    .room-form .load .pic { flex: none; cursor: pointer; pointer-events: auto; }
     .room-form .load .pic + .pic { margin-left: calc(var(--lap) * -1 * var(--k)); }
     .room-form .load .is-new { animation: room-form-drop 0.25s steps(4); }
     .room-form .ring { --x: 127; --y: 87; --w: 98; --h: 74; pointer-events: none; }
