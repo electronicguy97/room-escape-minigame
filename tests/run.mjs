@@ -189,6 +189,19 @@ async function openPage({ width = 1000, height = 800, hash = '', touch = false, 
       const wrong = await evaluate(CROWDED);
       check(!wrong, `${where}: ${wrong}`);
     },
+    // The names and the order a screen reader gets, from the browser itself.
+    async heard() {
+      const { nodes } = await cdp('Accessibility.getFullAXTree');
+      const byId = new Map(nodes.map((node) => [node.nodeId, node]));
+      const list = [];
+      const walk = (node) => {
+        if (!node.ignored) list.push([node.role?.value, node.name?.value ?? '', node.description?.value ?? '']);
+        for (const id of node.childIds ?? []) if (byId.has(id)) walk(byId.get(id));
+      };
+      walk(nodes[0]);
+      for (const [role, name] of list) check(name.trim() || !/^(button|checkbox|textbox|link|dialog|image|progressbar|heading)$/.test(role), `이름 없이 읽히는 것: ${role}`);
+      return list.filter(([role]) => /^(button|checkbox|textbox|link|dialog|image|progressbar|heading)$/.test(role));
+    },
     async noSideScroll(where) {
       const over = await evaluate('document.documentElement.scrollWidth - innerWidth');
       check(over <= 0, `${where}: 옆으로 ${over}px 넘칩니다`);
@@ -425,6 +438,26 @@ if (!only) {
     await press('en');
     await reopen();
     check(await now() === ENGLISH, '고른 영어가 남지 않습니다');
+    return page;
+  });
+
+  test('화면 읽기: 모든 버튼과 칸에 이름이 있고, 제목 다음에 방이 읽힌다', async () => {
+    const page = await openPage();
+    check((await page.heard()).map(([role, name]) => `${role} ${name}`).join() === say(
+      'button English,button 한국어,heading Room Escape Minigame,button Enter',
+      'button English,button 한국어,heading 방탈출 미니게임,button 들어가기',
+    ), '시작 화면이 다르게 읽힙니다');
+    await page.click('.exit-button');
+    for (const [i, id] of present.entries()) {
+      const heard = await page.heard();
+      check(heard[2][0] === 'heading' && heard[2][1].includes(String(i + 1)), `${id}: 방 제목이 언어 버튼 다음에 읽히지 않습니다`);
+      check(heard.length > 4, `${id}: 읽히는 것이 너무 적습니다`);
+      await solve(page, id);
+      const next = (await page.heard()).at(-1);
+      check(next[2].length > 30, `${id}: 나온 뒤의 설명이 버튼과 함께 읽히지 않습니다`);
+      await page.click('.exit-button');
+    }
+    await page.heard();
     return page;
   });
 

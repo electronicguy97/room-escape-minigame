@@ -223,6 +223,9 @@
     const next = button(index + 1 < rooms.length ? WORDS.next : WORDS.outside, goNext);
     box.append(el('p', 'cleared-title', WORDS.out));
     if (room.why) box.append(el('p', 'cleared-why', room.why));
+    // The focus goes to the button, so a screen reader hears the text above it from there.
+    [...box.children].forEach((line, i) => { line.id = `cleared-${i}`; });
+    next.setAttribute('aria-describedby', [...box.children].map(({ id }) => id).join(' '));
     box.append(next);
     cleared.append(...building(), box);
     main.replaceChildren(cleared);
