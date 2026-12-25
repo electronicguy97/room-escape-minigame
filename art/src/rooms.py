@@ -90,7 +90,7 @@ def consent(first=0,sale=0,boss=0,vote=0,cat=0):
     # boss portrait-size bot behind the counter, sale flag, oven
     c.shadow(c.mask([(116,30),(150,30),(150,72),(116,72)]),.8)
     robot(c,92,121,'metal','look' if boss else 'shut','chef','red',12,boss)
-    c.rect(118,28,34,24,'wood',.3,z=3,edge=.9); c.rect(121,31,28,18,'red' if sale else 'dkwood',-1.6 if sale else -1.2,z=3); text(c,124,33,'할인',('yellow' if sale else 'metal'),0,6 if sale else 2,8); c.rect(124,44,22,1,'paper',-.6,z=4)
+    c.rect(118,28,34,24,'wood',.3,z=3,edge=.9); c.rect(121,31,28,18,'red' if sale else 'dkwood',-1.6 if sale else -1.2,z=3); text(c,*words((126,33,'SALE'),(124,33,'할인')),('yellow' if sale else 'metal'),0,6 if sale else 2,8); c.rect(124,44,22,1,'paper',-.6,z=4)
     if sale: [c.px([(119+i*6,29),(119+i*6,50)],'yellow',0,e=6) for i in range(6)]
     counter(c,8,166,98,142,'wood',False)
     # glass case
@@ -103,7 +103,7 @@ def consent(first=0,sale=0,boss=0,vote=0,cat=0):
     c.rect(20,95,32,2,'metal',.6,z=17); c.blob(36,89,12,6.6,'orange',.5 if first else -.4,17); [c.line(29+q*6,86,32+q*6,90,'yellow',.8 if first else -.8,1,18) for q in range(3)]
     if first: [c.px([(28+q*8+round(1.6*math.sin(j*1.1+q)),80-j)],'white',0,e=4 if j<6 else 3) for q in range(3) for j in range(9)]
     # vote box
-    c.rect(124,78,26,20,'blue',.3 if vote else -.3,z=18,edge=.9); c.rect(130,80,14,2,'dkwood',0,e=0); text(c,129,85,'투표','white',0,6 if vote else 3,8)
+    c.rect(124,78,26,20,'blue',.3 if vote else -.3,z=18,edge=.9); c.rect(130,80,14,2,'dkwood',0,e=0); text(c,*words((127,85,'VOTE'),(129,85,'투표')),'white',0,6 if vote else 3,8)
     if vote: c.rect(132,70,11,11,'paper',0,e=6); c.rect(134,73,6,1,'red',0,e=4); c.rect(134,76,4,1,'dkwood',0,e=2); c.rect(130,81,14,1,'dkwood',0,e=0)
     # cat on the floor beside the counter
     if cat: cat_sit(c,182,152,1.25)
@@ -164,13 +164,13 @@ def doormat(c,x,y,m):
     P=[(x-32,y-7+dy+(0,4,1)[m]),(x+32,y-7+dy-(0,3,-1)[m]),(x+40,y+8+dy-(0,3,0)[m]),(x-40,y+8+dy+(0,5,0)[m])]
     if m!=2: c.shadow(c.mask([(a+2,b+4) for a,b in P]),.4)
     c.poly(P,'red',.2,FL,6); I=[(x+(a-x)*.9,y+dy+(b-y-dy)*.72) for a,b in P]; c.poly(I,'yellow',-.6,FL,6); I=[(x+(a-x)*.87,y+dy+(b-y-dy)*.60) for a,b in P]; c.poly(I,'red',-.3 if m!=2 else -1,FL,6)
-    text(c,x-24,y-4+dy,'안녕히 가세요','yellow',0,6,8)
+    text(c,*words((x-27,y-4+dy,'STEP OUTSIDE'),(x-24,y-4+dy,'안녕히 가세요')),'yellow',0,6,8)
     for i in range(-38,40,3): c.rect(x+i,round(P[3][1]+(P[2][1]-P[3][1])*(i+40)/80)+0,1,3,'yellow',-.8,z=6)
 # ------------------------------------------------------------------ 4
 def confirm(lamps=0,eyes='look'):
     c=new(.18); F=132; paper(c,14,F,'blue',2); beam(c); skirting(c,F,100,'teal'); tiles(c,F,'blue','teal',90,24)
     door(c,96,34,42,F-34,'red')
-    c.rect(98,17,40,11,'dkwood',0,e=0,z=5); text(c,101,18,'나가는 문','yellow',0,5,8)
+    c.rect(98,17,40,11,'dkwood',0,e=0,z=5); text(c,101,18,words('WAY OUT','나가는 문'),'yellow',0,5,8)
     # six bolts beside the door, one per question
     c.rect(148,34,16,F-40,'metal',-.5,z=5,edge=.9)
     for i in range(6):

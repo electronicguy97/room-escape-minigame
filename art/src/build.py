@@ -3,15 +3,17 @@
 import sys,os,io,base64,json; sys.path.insert(0,os.path.dirname(os.path.abspath(__file__)))
 import numpy as np
 from PIL import Image
-import rooms as R
+import rooms as R, px
 from px import diff
 def png(im):
     a=np.array(im.convert('RGBA')).reshape(-1,4); u,inv=np.unique(a,axis=0,return_inverse=True); assert len(u)<=256
     p=Image.fromarray(inv.reshape(im.size[1],im.size[0]).astype(np.uint8)); p=p.convert('P'); p.putpalette(u[:,:3].astype(np.uint8).tobytes()); f=io.BytesIO()
     k={'transparency':bytes(u[:,3].astype(np.uint8).tolist())} if (u[:,3]<255).any() else {}
     p.save(f,'PNG',optimize=True,**k); return 'data:image/png;base64,'+base64.b64encode(f.getvalue()).decode()
-OUT={}; KEEP={}
-def add(name,im,x=0,y=0): OUT[name]=[x,y,im.size[0],im.size[1],png(im)]; KEEP[name]=(x,y,im)
+OUT={}; KEEP={}; TAG=''
+def add(name,im,x=0,y=0):
+    v=[x,y,im.size[0],im.size[1],png(im)]
+    if OUT.get(name)!=v: OUT[name+TAG]=v; KEEP[name+TAG]=(x,y,im)
 def cut(name,base,other): x,y,im=diff(base,other); add(name,im,x,y)
 def loose(name,c):
     k=c.m!=0; k|=c.e>=0; ys,xs=np.nonzero(k); im=np.dstack([np.array(c.out()),k.astype(np.uint8)*255]); im[~k]=0
@@ -30,12 +32,15 @@ for y,row in enumerate(('..o..','..o..','.obo.','.obo.','obbwo','obbbo','.ooo.')
     for x,q in enumerate(row):
         if q!='.': d[y,x]={'o':(33,58,114,255),'b':(74,146,184,255),'w':(210,239,220,255)}[q]
 add('runaway/drop',Image.fromarray(d))
-b=R.consent(); add('consent',b)
-for q in ('first','sale','boss','vote','cat'): cut('consent/'+q,b,R.consent(**{q:1}))
-b=R.disguise(); add('disguise',b); cut('disguise/eyes-down',b,R.disguise('down')); cut('disguise/mat-loose',b,R.disguise(mat='loose')); cut('disguise/mat-press',b,R.disguise(mat='press')); cut('disguise/door-shake',b,R.disguise(shake=2))
-b=R.confirm(); add('confirm',b); prev=b
-for i in range(1,7): n=R.confirm(i); cut(f'confirm/lamp-{i}',prev,n); prev=n
-cut('confirm/eyes-shut',b,R.confirm(eyes='shut'))
+# rooms with words in the picture: the Korean ones are named <picture>:ko, and only where they differ
+def worded():
+    b=R.consent(); add('consent',b)
+    for q in ('first','sale','boss','vote','cat'): cut('consent/'+q,b,R.consent(**{q:1}))
+    b=R.disguise(); add('disguise',b); cut('disguise/eyes-down',b,R.disguise('down')); cut('disguise/mat-loose',b,R.disguise(mat='loose')); cut('disguise/mat-press',b,R.disguise(mat='press')); cut('disguise/door-shake',b,R.disguise(shake=2))
+    b=R.confirm(); add('confirm',b); prev=b
+    for i in range(1,7): n=R.confirm(i); cut(f'confirm/lamp-{i}',prev,n); prev=n
+    cut('confirm/eyes-shut',b,R.confirm(eyes='shut'))
+worded(); px.LANG='ko'; TAG=':ko'; worded(); px.LANG='en'; TAG=''
 b=R.progress(); add('progress',b)
 for i in range(1,6): cut(f'progress/stack-{i}',b,R.progress(i))
 cut('progress/eyes-side',b,R.progress(eyes='side'))

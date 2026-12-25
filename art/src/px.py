@@ -103,6 +103,8 @@ def books(c,x0,x1,y,h=9,seed=1,z=3):
         x+=w
 
 import sys as _s
+LANG='en' # the language of the words painted into a picture
+def words(en,ko): return ko if LANG=='ko' else en
 def text(c,x,y,t,mat,b=0,e=-1,size=8,font='Galmuri7',z=9):
     """Bakes bitmap-font text into the picture, one font pixel per cell."""
     import os; from PIL import ImageDraw,ImageFont
