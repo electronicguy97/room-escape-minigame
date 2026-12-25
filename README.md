@@ -48,7 +48,7 @@ node tests/run.mjs runaway     # one room
 node tests/run.mjs --lang ko   # one language
 ```
 
-It has only been tested in Chrome on one Windows PC, not on a real phone.
+The tests run in Chrome or Edge. It was also played through once in Firefox and in WebKit, the engine behind Safari, on a Windows PC, at phone sizes with imitated touch. It has not been tried on a real phone or with a real screen reader.
 
 ## Credits and license
 
