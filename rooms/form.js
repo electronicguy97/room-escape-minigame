@@ -1,25 +1,43 @@
 (function () {
   const ITEMS = [
-    { id: 'umbrella', name: '우산', weight: 3 },
-    { id: 'plant', name: '화분', weight: 9 },
-    { id: 'cat', name: '고양이', weight: 15 },
-    { id: 'glove', name: '장갑', weight: 1 },
-    { id: 'books', name: '책 더미', weight: 7 },
-    { id: 'radio', name: '라디오', weight: 8 },
-    { id: 'kettle', name: '주전자', weight: 6 },
+    { id: 'umbrella', name: { en: 'Umbrella', ko: '우산' }, weight: 3 },
+    { id: 'plant', name: { en: 'Plant', ko: '화분' }, weight: 9 },
+    { id: 'cat', name: { en: 'Cat', ko: '고양이' }, weight: 15 },
+    { id: 'glove', name: { en: 'Glove', ko: '장갑' }, weight: 1 },
+    { id: 'books', name: { en: 'Books', ko: '책 더미' }, weight: 7 },
+    { id: 'radio', name: { en: 'Radio', ko: '라디오' }, weight: 8 },
+    { id: 'kettle', name: { en: 'Kettle', ko: '주전자' }, weight: 6 },
   ];
 
   const sum = (picked) => picked.reduce((total, item) => total + item.weight, 0);
 
   // Each rule stays unknown until a paper breaks it. look is the part that shows what went wrong.
   const RULES = [
-    { text: '무게는 20 이상', ok: (picked) => sum(picked) >= 20, look: '.weight', no: '너무 가볍습니다.' },
-    { text: '짐은 세 개까지', ok: (picked) => picked.length <= 3, look: '.ring', no: '짐이 너무 많습니다.' },
-    { text: '무게는 홀수', ok: (picked) => sum(picked) % 2 === 1, look: '.weight', no: '짝수는 안 받습니다.' },
-    { text: '고양이는 두고 가기', ok: (picked) => !picked.some((item) => item.id === 'cat'), look: '.load [data-art="form/cat"]',
-      no: '고양이는 직원입니다.' },
+    { text: { en: 'Weight of 20 or more', ko: '무게는 20 이상' }, ok: (picked) => sum(picked) >= 20, look: '.weight', no: { en: 'Too light.', ko: '너무 가볍습니다.' } },
+    { text: { en: 'Three pieces at most', ko: '짐은 세 개까지' }, ok: (picked) => picked.length <= 3, look: '.ring', no: { en: 'Too much luggage.', ko: '짐이 너무 많습니다.' } },
+    { text: { en: 'Weight must be odd', ko: '무게는 홀수' }, ok: (picked) => sum(picked) % 2 === 1, look: '.weight', no: { en: 'We do not take even numbers.', ko: '짝수는 안 받습니다.' } },
+    { text: { en: 'The cat stays here', ko: '고양이는 두고 가기' }, ok: (picked) => !picked.some((item) => item.id === 'cat'), look: '.load [data-art="form/cat"]',
+      no: { en: 'The cat works here.', ko: '고양이는 직원입니다.' } },
   ];
   const PATIENCE = 5;
+  const WORDS = {
+    goal: { en: 'Fill in the weight of the luggage you are taking and hand in the form.', ko: '가져갈 짐의 무게를 채워 서류를 내면 나갑니다.' },
+    shelf: { en: 'Luggage in storage', ko: '보관 중인 짐' },
+    unknown: { en: 'Wt. ?', ko: '무게 ?' },
+    tag: { en: (weight) => `Wt. ${weight}`, ko: (weight) => `무게 ${weight}` },
+    weight: { en: 'Luggage weight', ko: '짐 무게' },
+    send: { en: 'Hand it in', ko: '서류 내기' },
+    rules: { en: 'Rules so far', ko: '지금까지 나온 조건' },
+    caught: { en: ' (this one)', ko: ' (걸림)' },
+    scale: { en: (weight) => `Scale ${weight}`, ko: (weight) => `저울 ${weight}` },
+    noTyping: { en: 'This box reads the scale, not your typing.', ko: '글자 말고 저울만 읽습니다.' },
+    returned: { en: (n, no) => `Rejection ${n}. ${no}`, ko: (n, no) => `${n}번째 반려. ${no}` },
+    aside: { en: 'The clerk has written down every weight for you. The three heaviest add up to an even number.', ko: '직원이 무게를 다 적어 주었습니다. 가장 무거운 세 개를 더하면 짝수입니다.' },
+    spoken: { en: (n, no, rule) => `Rejection ${n}. ${no} Rule: ${rule}.`, ko: (n, no, rule) => `${n}번째 반려. ${no} 조건: ${rule}.` },
+    spokenAside: { en: (n, no, rule, aside) => `Rejection ${n}. ${no} Rule: ${rule}. ${aside}`, ko: (n, no, rule, aside) => `${n}번째 반려. ${no} 조건: ${rule}. ${aside}` },
+    items: ITEMS,
+    checks: RULES,
+  };
   const DIALS = [1, 2, 3, 4];
 
   // The plate is 92 cells wide and a piece 30, so more than three have to overlap.
@@ -45,7 +63,7 @@
     .room-form .note { grid-column: 1 / -1; min-height: 1.4em; }
     .room-form .rules { margin: 6px 0; padding-left: 22px; }
     .room-form .rules .is-look { color: var(--warn); }
-    .room-form .rules .is-look::after { content: " (걸림)"; }
+    .room-form .rules li:not(.is-look) .caught { display: none; }
     .room-form .weight.is-look { border-color: #ffe07a; box-shadow: 0 0 0 3px #ffe07a; }
     .room-form .ring.is-look, .room-form .load .is-look { box-shadow: 0 0 0 3px #0a0c1a, 0 0 0 9px #ffe07a, 0 0 0 12px #0a0c1a; }
     .room-form .is-look { animation: room-form-shake 0.35s steps(6); }
@@ -63,36 +81,41 @@
 
   Escape.addRoom({
     id: 'form',
-    title: '짐 찾아가는 서류',
-    maker: '클로로',
+    title: { en: 'Luggage claim form', ko: '짐 찾아가는 서류' },
+    maker: { en: 'Chloro', ko: '클로로' },
     art: true,
-    why: '입력칸은 글자를 받지 않았고, 조건은 틀려야만 하나씩 나왔습니다. 비밀번호 규칙을 틀릴 때마다 하나씩 알려 주는 가입 화면이 이렇습니다.',
+    why: {
+      en: 'The box took no typing, and the rules came out one at a time, only after you broke them. Sign-up pages do the same when they reveal their password rules one failed try at a time.',
+      ko: '입력칸은 글자를 받지 않았고, 조건은 틀려야만 하나씩 나왔습니다. 비밀번호 규칙을 틀릴 때마다 하나씩 알려 주는 가입 화면이 이렇습니다.',
+    },
+    words: WORDS,
 
     mount(root, api) {
       root.innerHTML = `
         <style>${CSS}</style>
-        <p class="goal">가져갈 짐의 무게를 채워 서류를 내면 나갑니다.</p>
+        <p class="goal" data-text="goal"></p>
         ${Art.scene('form', DIALS.map((n) => Art.sprite(`form/dial-${n}`)).join('') + Art.sprite('form/eyes-down')
           + `<div class="at load" ${Art.spot('form/plate')}></div><div class="at ring"></div>`)}
         <p class="spoken" aria-live="polite"></p>
-        <div class="over shelf" role="group" aria-label="보관 중인 짐">
-          ${ITEMS.map((item) => `
+        <div class="over shelf" role="group" data-label="shelf">
+          ${ITEMS.map((item, i) => `
             <button type="button" class="item" data-id="${item.id}" aria-pressed="false">
-              ${Art.pic(`form/${item.id}`)}<span>${item.name}</span><span class="price-tag">무게 ?</span>
+              ${Art.pic(`form/${item.id}`)}<span data-text="items.${i}.name"></span><span class="price-tag" data-text="unknown"></span>
             </button>`).join('')}
         </div>
         <div class="panel">
           <div class="desk">
-            <label class="field">짐 무게<input class="input weight" value="0" readonly autocomplete="off"></label>
-            <button type="button" class="btn btn-strong send">서류 내기</button>
+            <label class="field"><span data-text="weight"></span><input class="input weight" value="0" readonly autocomplete="off"></label>
+            <button type="button" class="btn btn-strong send" data-text="send"></button>
             <p class="note"></p>
           </div>
         </div>
         <div class="panel is-paper paper" hidden>
           <p class="answer"></p>
-          <ul class="rules" aria-label="지금까지 나온 조건"></ul>
+          <ul class="rules" data-label="rules"></ul>
           <p class="aside"></p>
         </div>`;
+      Lang.fill(root, WORDS);
       const weight = root.querySelector('.weight');
       const load = root.querySelector('.load');
       const note = root.querySelector('.note');
@@ -103,7 +126,7 @@
       let picked = [];
       let returned = 0;
 
-      const writeTag = (i) => { buttons[i].querySelector('.price-tag').textContent = `무게 ${ITEMS[i].weight}`; };
+      const writeTag = (i) => Lang.text(buttons[i].querySelector('.price-tag'), WORDS.tag, ITEMS[i].weight);
 
       // Marks stay until the next change, so they also work without motion.
       const lookAt = (...parts) => {
@@ -125,8 +148,8 @@
         if (on) load.lastElementChild.classList.add('is-new');
         const dial = Math.min(DIALS.length, Math.ceil((sum(picked) + 1) / 10));
         DIALS.forEach((n) => Art.show(root, `form/dial-${n}`, picked.length > 0 && n === dial));
-        note.textContent = '';
-        spoken.textContent = `저울 ${sum(picked)}`;
+        Lang.text(note, null);
+        Lang.text(spoken, WORDS.scale, sum(picked));
         lookAt();
       }
       buttons.forEach((button, i) => button.addEventListener('click', () => toggle(i)));
@@ -137,8 +160,8 @@
       });
 
       const refuse = () => {
-        note.textContent = '글자 말고 저울만 읽습니다.';
-        spoken.textContent = note.textContent;
+        Lang.text(note, WORDS.noTyping);
+        Lang.text(spoken, WORDS.noTyping);
         lookAt(root.querySelector('.ring'));
       };
       weight.addEventListener('click', refuse);
@@ -156,22 +179,24 @@
             return;
           }
           entry = { rule, line: document.createElement('li') };
-          entry.line.textContent = rule.text;
+          entry.line.innerHTML = '<span></span><span class="caught"></span>';
+          Lang.text(entry.line.firstChild, rule.text);
+          Lang.text(entry.line.lastChild, WORDS.caught);
           root.querySelector('.rules').append(entry.line);
           known.push(entry);
         }
         returned += 1;
         paper.hidden = false;
-        note.textContent = '';
+        Lang.text(note, null);
         const answer = root.querySelector('.answer');
         const aside = root.querySelector('.aside');
-        answer.textContent = `${returned}번째 반려. ${entry.rule.no}`;
+        Lang.text(answer, WORDS.returned, returned, entry.rule.no);
         lookAt(entry.line, root.querySelector(entry.rule.look));
         if (returned === PATIENCE) {
           buttons.forEach((button, i) => writeTag(i));
-          aside.textContent = '직원이 무게를 다 적어 주었습니다. 가장 무거운 세 개를 더하면 짝수입니다.';
+          Lang.text(aside, WORDS.aside);
         }
-        spoken.textContent = `${answer.textContent} 조건: ${entry.rule.text}. ${returned === PATIENCE ? aside.textContent : ''}`;
+        Lang.text(spoken, returned === PATIENCE ? WORDS.spokenAside : WORDS.spoken, returned, entry.rule.no, entry.rule.text, WORDS.aside);
       });
     },
 

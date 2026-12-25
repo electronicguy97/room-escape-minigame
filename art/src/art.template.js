@@ -46,7 +46,7 @@
       if (!PICTURES[`${name}:ko`]) continue;
       const now = picture(name);
       img.src = now[4];
-      if (img.dataset.art) img.style.cssText = at(now);
+      if (img.dataset.art) img.setAttribute('style', at(now));
     }
   });
 

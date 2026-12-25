@@ -1,38 +1,64 @@
 (function () {
   const THINGS = [
     {
-      id: 'hall', name: '복도 등', on: true,
-      seen: { true: '문 밑 틈으로 빛이 새어 들어옵니다.', false: '문 밑 틈이 캄캄합니다.' },
-      look: (on) => (on ? '손잡이는 왼쪽, 보이는 글자는 끔' : '손잡이는 오른쪽, 보이는 글자는 켬'),
-      clue: '문 밑으로 빛이 새고 있습니다. 복도가 아직 환한가 봅니다.',
+      id: 'hall', on: true, name: { en: 'Hall light', ko: '복도 등' },
+      seen: {
+        true: { en: 'Light comes in under the door.', ko: '문 밑 틈으로 빛이 새어 들어옵니다.' },
+        false: { en: 'It is pitch dark under the door.', ko: '문 밑 틈이 캄캄합니다.' },
+      },
+      look: {
+        true: { en: 'the knob is on the left and the word showing is OFF', ko: '손잡이는 왼쪽, 보이는 글자는 끔' },
+        false: { en: 'the knob is on the right and the word showing is ON', ko: '손잡이는 오른쪽, 보이는 글자는 켬' },
+      },
+      clue: { en: 'Light is coming in under the door. The hall must still be lit.', ko: '문 밑으로 빛이 새고 있습니다. 복도가 아직 환한가 봅니다.' },
     },
     {
-      id: 'fan', name: '환풍기', on: false,
-      seen: { true: '벽에 달린 종이 끈이 옆으로 날립니다.', false: '벽에 달린 종이 끈이 축 늘어져 있습니다.' },
-      look: (on) => (on ? '켜짐' : '꺼짐'),
-      clue: '벽에 달린 종이 끈이 날리고 있습니다. 어디선가 바람이 나옵니다.',
+      id: 'fan', on: false, name: { en: 'Air vent', ko: '환풍기' },
+      seen: {
+        true: { en: 'The paper ribbons on the wall blow sideways.', ko: '벽에 달린 종이 끈이 옆으로 날립니다.' },
+        false: { en: 'The paper ribbons on the wall hang limp.', ko: '벽에 달린 종이 끈이 축 늘어져 있습니다.' },
+      },
+      look: { true: { en: 'ON', ko: '켜짐' }, false: { en: 'OFF', ko: '꺼짐' } },
+      clue: { en: 'The paper ribbons on the wall are flying. There is a draft from somewhere.', ko: '벽에 달린 종이 끈이 날리고 있습니다. 어디선가 바람이 나옵니다.' },
     },
     {
-      id: 'floor', name: '바닥 난방', on: true,
-      seen: { true: '고양이가 바닥에 길게 뻗어 있습니다.', false: '고양이가 몸을 동그랗게 말고 있습니다.' },
-      look: (on) => (on ? '켬은 흰색, 끔은 검은색' : '켬은 검은색, 끔은 흰색'),
-      clue: '고양이가 길게 뻗어 있습니다. 바닥이 아직 따뜻한가 봅니다.',
+      id: 'floor', on: true, name: { en: 'Floor heating', ko: '바닥 난방' },
+      seen: {
+        true: { en: 'The cat is stretched out long on the floor.', ko: '고양이가 바닥에 길게 뻗어 있습니다.' },
+        false: { en: 'The cat is curled up in a ball.', ko: '고양이가 몸을 동그랗게 말고 있습니다.' },
+      },
+      look: {
+        true: { en: 'ON is white and OFF is black', ko: '켬은 흰색, 끔은 검은색' },
+        false: { en: 'ON is black and OFF is white', ko: '켬은 검은색, 끔은 흰색' },
+      },
+      clue: { en: 'The cat is stretched out long. The floor must still be warm.', ko: '고양이가 길게 뻗어 있습니다. 바닥이 아직 따뜻한가 봅니다.' },
     },
     {
-      id: 'speaker', name: '옆방 스피커', on: false,
-      seen: { true: '컵 속의 물이 출렁입니다.', false: '컵 속의 물이 잔잔합니다.' },
-      look: (on) => (on ? '빈칸' : '가위표'),
-      clue: '컵 속의 물이 출렁입니다. 옆방이 아직 시끄러운가 봅니다.',
+      id: 'speaker', on: false, name: { en: 'Speaker next door', ko: '옆방 스피커' },
+      seen: {
+        true: { en: 'The water in the glass is shaking.', ko: '컵 속의 물이 출렁입니다.' },
+        false: { en: 'The water in the glass is still.', ko: '컵 속의 물이 잔잔합니다.' },
+      },
+      look: { true: { en: 'an empty box', ko: '빈칸' }, false: { en: 'a box with a cross', ko: '가위표' } },
+      clue: { en: 'The water in the glass is shaking. It must still be loud next door.', ko: '컵 속의 물이 출렁입니다. 옆방이 아직 시끄러운가 봅니다.' },
     },
   ];
-  const GOAL = '네 가지를 모두 끄고 문을 여세요.';
-  const REFUSAL = '아직 켜진 것이 있어 문이 열리지 않습니다.';
+  const WORDS = {
+    goal: { en: 'Turn all four things off and open the door.', ko: '네 가지를 모두 끄고 문을 여세요.' },
+    refusal: { en: 'Something is still on, so the door stays shut.', ko: '아직 켜진 것이 있어 문이 열리지 않습니다.' },
+    leave: { en: 'Open the door', ko: '문 열기' },
+    on: { en: 'ON', ko: '켬' },
+    off: { en: 'OFF', ko: '끔' },
+    plate: { en: (name, look) => `${name} switch, ${look}`, ko: (name, look) => `${name} 스위치, ${look}` },
+    seen: { en: (...all) => all.join(' '), ko: (...all) => all.join(' ') },
+    things: THINGS,
+  };
   const PATIENCE = 4; // refusals before the door says what it noticed
 
   const FACES = {
-    hall: '<span class="slide"><span>켬</span><span>끔</span><i></i></span>',
+    hall: '<span class="slide"><span data-text="on"></span><span data-text="off"></span><i></i></span>',
     fan: '<span class="word"></span>',
-    floor: '<span class="pair"><span>켬</span><span>끔</span></span>',
+    floor: '<span class="pair"><span data-text="on"></span><span data-text="off"></span></span>',
     speaker: '<span class="box"><svg viewBox="0 0 10 10" shape-rendering="crispEdges"><path d="M1 1h2v1h1v1h2V2h1V1h2v2H8v1H7v2h1v1h1v2H7V8H6V7H4v1H3v1H1V7h1V6h1V4H2V3H1z"/></svg></span>',
   };
 
@@ -70,25 +96,30 @@
 
   Escape.addRoom({
     id: 'switch',
-    title: '다 끄고 나가세요',
-    maker: '화면설계',
+    title: { en: 'Turn everything off when you leave', ko: '다 끄고 나가세요' },
+    maker: { en: 'Screen Design', ko: '화면설계' },
     art: true,
-    why: '스위치의 글자와 모양은 믿을 수 없었고, 진짜 상태는 그림에 있었습니다. "켜짐"이라고만 적힌 버튼은 지금 켜져 있다는 말인지, 누르면 켜진다는 말인지 알 수 없습니다.',
+    why: {
+      en: 'You could not trust the words and shapes on the switches. The picture showed what was really on. A button that only says "ON" might mean that it is on now, or that pressing it turns it on.',
+      ko: '스위치의 글자와 모양은 믿을 수 없었고, 진짜 상태는 그림에 있었습니다. "켜짐"이라고만 적힌 버튼은 지금 켜져 있다는 말인지, 누르면 켜진다는 말인지 알 수 없습니다.',
+    },
+    words: WORDS,
 
     mount(root, api) {
       const pictures = THINGS.map(({ id, on }) => Art.sprite(`switch/${id}`, on)).join('')
         + THINGS.map(({ id }) => Art.sprite(`switch/look-${id}`)).join('');
       root.innerHTML = `
         <style>${CSS}</style>
-        <p class="goal" aria-live="polite">${GOAL}</p>
+        <p class="goal" aria-live="polite" data-text="goal"></p>
         <div class="picture" role="img">${Art.scene('switch', pictures)}</div>
         <p class="spoken" aria-live="polite"></p>
         <div class="panel">
-          <div class="plates">${THINGS.map(({ id, name }) => `
-            <button type="button" class="btn plate" data-id="${id}"><span>${name}</span><span class="face">${FACES[id]}</span></button>`).join('')}
+          <div class="plates">${THINGS.map(({ id }, i) => `
+            <button type="button" class="btn plate" data-id="${id}"><span data-text="things.${i}.name"></span><span class="face">${FACES[id]}</span></button>`).join('')}
           </div>
-          <button type="button" class="btn btn-strong leave">문 열기</button>
+          <button type="button" class="btn btn-strong leave" data-text="leave"></button>
         </div>`;
+      Lang.fill(root, WORDS);
       const goal = root.querySelector('.goal');
       const picture = root.querySelector('.picture');
       const spoken = root.querySelector('.spoken');
@@ -101,10 +132,10 @@
           const plate = root.querySelector(`[data-id="${thing.id}"]`);
           Art.show(root, `switch/${thing.id}`, on);
           plate.classList.toggle('is-flipped', on !== thing.on);
-          plate.setAttribute('aria-label', `${thing.name} 스위치, ${thing.look(on)}`);
+          Lang.label(plate, WORDS.plate, thing.name, thing.look[on]);
         }
-        root.querySelector('.word').textContent = state.fan ? '켜짐' : '꺼짐';
-        picture.setAttribute('aria-label', THINGS.map(({ id, seen }) => seen[state[id]]).join(' '));
+        Lang.text(root.querySelector('.word'), THINGS.find(({ id }) => id === 'fan').look[state.fan]);
+        Lang.label(picture, WORDS.seen, ...THINGS.map(({ id, seen }) => seen[state[id]]));
       }
 
       // Rings one thing that is still on and rattles the room; the ring stays until a switch moves.
@@ -122,8 +153,8 @@
           state[thing.id] = !state[thing.id];
           draw();
           look(null);
-          goal.textContent = GOAL;
-          spoken.textContent = thing.seen[state[thing.id]];
+          Lang.text(goal, WORDS.goal);
+          Lang.text(spoken, thing.seen[state[thing.id]]);
         });
       }
       root.querySelector('.leave').addEventListener('click', () => {
@@ -132,8 +163,8 @@
         const thing = left[refused % left.length];
         refused += 1;
         look(thing.id);
-        goal.textContent = refused > PATIENCE ? thing.clue : REFUSAL;
-        spoken.textContent = refused > PATIENCE ? '' : thing.seen.true;
+        Lang.text(goal, refused > PATIENCE ? thing.clue : WORDS.refusal);
+        Lang.text(spoken, refused > PATIENCE ? null : thing.seen.true);
       });
       draw();
     },

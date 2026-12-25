@@ -1,14 +1,29 @@
 (function () {
-  // yes: whether [확인] is the answer that keeps the visitor leaving.
+  // yes: whether OK is the answer that keeps the visitor leaving.
   // plain: the same question in easy words, shown after STUCK misses on it.
   const QUESTIONS = [
-    { ask: '이 방에서 나가시겠습니까?', yes: true, plain: '나갈까요?' },
-    { ask: '나가기를 취소할까요?', yes: false, plain: '나가지 말까요?' },
-    { ask: '나가기를 취소하지 않는 쪽으로 진행할까요?', yes: true, plain: '그대로 나갈까요?' },
-    { ask: '그럼 여기 남는 것을 취소할까요?', yes: true, plain: '남지 말까요?' },
-    { ask: '남는 것을 취소하셨습니다. 그 취소를 취소할까요?', yes: false, plain: '다시 남을까요?' },
-    { ask: '마지막입니다. 나가지 않겠다는 말씀은 없으셨습니다. 이 사실을 없던 일로 할까요?', yes: false, plain: '나가지 않겠다고 하신 것으로 바꿀까요?' },
+    { yes: true, ask: { en: 'Would you like to leave this room?', ko: '이 방에서 나가시겠습니까?' }, plain: { en: 'Leave?', ko: '나갈까요?' } },
+    { yes: false, ask: { en: 'Cancel your departure?', ko: '나가기를 취소할까요?' }, plain: { en: 'Not leave?', ko: '나가지 말까요?' } },
+    { yes: true, ask: { en: 'Proceed without canceling your departure?', ko: '나가기를 취소하지 않는 쪽으로 진행할까요?' }, plain: { en: 'Leave as planned?', ko: '그대로 나갈까요?' } },
+    { yes: true, ask: { en: 'Then shall we cancel your stay here?', ko: '그럼 여기 남는 것을 취소할까요?' }, plain: { en: 'Not stay?', ko: '남지 말까요?' } },
+    { yes: false, ask: { en: 'Your stay has been canceled. Cancel that cancellation?', ko: '남는 것을 취소하셨습니다. 그 취소를 취소할까요?' }, plain: { en: 'Stay after all?', ko: '다시 남을까요?' } },
+    { yes: false, ask: { en: 'Last one. You never said you were not leaving. Shall we undo that?', ko: '마지막입니다. 나가지 않겠다는 말씀은 없으셨습니다. 이 사실을 없던 일로 할까요?' },
+      plain: { en: 'Shall we put you down as not leaving?', ko: '나가지 않겠다고 하신 것으로 바꿀까요?' } },
   ];
+  const WORDS = {
+    goal: { en: 'Keep saying that you are leaving, to the very end, and the door opens.', ko: '끝까지 나가겠다고 답하면 문이 열립니다.' },
+    ok: { en: 'OK', ko: '확인' },
+    okMeans: { en: 'Do as the question says', ko: '물어본 대로 합니다' },
+    cancel: { en: 'Cancel', ko: '취소' },
+    cancelMeans: { en: 'Do not do as it says', ko: '물어본 대로 하지 않습니다' },
+    lamps: { en: (on, all) => `${on} of the ${all} lamps by the door are lit.`, ko: (on, all) => `문 옆의 등 ${all}개 중 ${on}개가 켜져 있습니다.` },
+    where: { en: (n) => `Question ${n}`, ko: (n) => `${n}번 질문` },
+    plainly: { en: (plain) => `In plain words: ${plain}`, ko: (plain) => `쉽게 말하면 이렇습니다. ${plain}` },
+    back: { en: (n) => `That answer means staying, so we are back at question ${n}.`, ko: (n) => `남겠다는 답이라 ${n}번 질문으로 돌아왔습니다.` },
+    again: { en: 'That answer means staying, so here is question 1 again.', ko: '남겠다는 답이라 1번 질문을 다시 여쭙니다.' },
+    againCount: { en: (n) => `That answer means staying, so here is question 1 again. (${n} times now)`, ko: (n) => `남겠다는 답이라 1번 질문을 다시 여쭙니다. (${n}번째)` },
+    questions: QUESTIONS,
+  };
   const STUCK = 4;
 
   const LEAVE_MS = 700; // long enough to see the last lamp come on
@@ -17,7 +32,7 @@
     .room-confirm .where.is-back { color: var(--warn); }
     .room-confirm .ask { min-height: 3em; }
     .room-confirm .choice { display: flex; align-items: center; gap: 15px; }
-    .room-confirm .choice .btn { flex: none; min-width: 96px; }
+    .room-confirm .choice .btn { flex: none; min-width: 108px; }
     .room-confirm .is-refused .art { animation: confirm-shake 0.4s; }
     .room-confirm [data-art^="confirm/lamp-"] { animation: confirm-lamp 0.4s steps(3); }
     @keyframes confirm-shake { 25% { transform: translateX(6px); } 50% { transform: translateX(-3px); } 75% { transform: translateX(3px); } }
@@ -30,16 +45,20 @@
 
   Escape.addRoom({
     id: 'confirm',
-    title: '정말 나가시겠습니까',
-    maker: '사업검증',
+    title: { en: 'Are you sure you want to leave', ko: '정말 나가시겠습니까' },
+    maker: { en: 'Business Review', ko: '사업검증' },
     art: true,
-    why: '확인과 취소는 내내 같은 뜻이었고 질문만 꼬였습니다. 실제 버튼에는 "예약 취소", "예약 유지"처럼 일어날 일을 적으면 덜 헷갈립니다.',
+    why: {
+      en: 'OK and Cancel meant the same thing all along. Only the questions were tangled. A real button is easier to trust when it says what will happen, like "Cancel booking" and "Keep booking".',
+      ko: '확인과 취소는 내내 같은 뜻이었고 질문만 꼬였습니다. 실제 버튼에는 "예약 취소", "예약 유지"처럼 일어날 일을 적으면 덜 헷갈립니다.',
+    },
+    words: WORDS,
 
     mount(root, api) {
       const pictures = QUESTIONS.map((_, i) => Art.sprite(`confirm/lamp-${i + 1}`)).join('') + Art.sprite('confirm/eyes-shut');
       root.innerHTML = `
         <style>${CSS}</style>
-        <p class="goal">끝까지 나가겠다고 답하면 문이 열립니다.</p>
+        <p class="goal" data-text="goal"></p>
         <div class="picture" role="img">${Art.scene('confirm', pictures)}</div>
         <div class="panel is-paper">
           <div class="stack" aria-live="polite">
@@ -49,15 +68,16 @@
           </div>
           <div class="stack">
             <div class="choice">
-              <button type="button" class="btn yes" aria-describedby="confirm-yes">확인</button>
-              <span id="confirm-yes">물어본 대로 합니다</span>
+              <button type="button" class="btn yes" aria-describedby="confirm-yes" data-text="ok"></button>
+              <span id="confirm-yes" data-text="okMeans"></span>
             </div>
             <div class="choice">
-              <button type="button" class="btn no" aria-describedby="confirm-no">취소</button>
-              <span id="confirm-no">물어본 대로 하지 않습니다</span>
+              <button type="button" class="btn no" aria-describedby="confirm-no" data-text="cancel"></button>
+              <span id="confirm-no" data-text="cancelMeans"></span>
             </div>
           </div>
         </div>`;
+      Lang.fill(root, WORDS);
       const find = (selector) => root.querySelector(selector);
       const picture = find('.picture');
       const misses = QUESTIONS.map(() => 0);
@@ -68,7 +88,7 @@
       function drawPicture(missed) {
         QUESTIONS.forEach((_, i) => Art.show(root, `confirm/lamp-${i + 1}`, i < step));
         Art.show(root, 'confirm/eyes-shut', missed);
-        picture.setAttribute('aria-label', `문 옆의 등 ${QUESTIONS.length}개 중 ${step}개가 켜져 있습니다.`);
+        Lang.label(picture, WORDS.lamps, step, QUESTIONS.length);
         picture.classList.remove('is-refused');
         if (!missed) return;
         void picture.offsetWidth; // restarts the animation
@@ -76,15 +96,17 @@
       }
 
       // where is only given after a miss.
-      function draw(where = '') {
+      function draw(...where) {
         const { ask, plain } = QUESTIONS[step];
         const stuck = misses[step] >= STUCK;
-        find('.where').textContent = where || `${step + 1}번 질문`;
-        find('.where').classList.toggle('is-back', where !== '');
-        find('.ask').textContent = ask;
+        const missed = where.length > 0;
+        if (missed) Lang.text(find('.where'), ...where);
+        else Lang.text(find('.where'), WORDS.where, step + 1);
+        find('.where').classList.toggle('is-back', missed);
+        Lang.text(find('.ask'), ask);
         find('.plain').hidden = !stuck;
-        find('.plain').textContent = stuck ? `쉽게 말하면 이렇습니다. ${plain}` : '';
-        drawPicture(where !== '');
+        Lang.text(find('.plain'), stuck ? WORDS.plainly : null, plain);
+        drawPicture(missed);
       }
 
       function answer(yes) {
@@ -98,11 +120,11 @@
         }
         misses[step] += 1;
         // The first question has nothing before it, so the count is what changes there.
-        const where = step > 0
-          ? `남겠다는 답이라 ${step}번 질문으로 돌아왔습니다.`
-          : `남겠다는 답이라 1번 질문을 다시 여쭙니다.${misses[0] > 1 ? ` (${misses[0]}번째)` : ''}`;
+        let where = [WORDS.again];
+        if (step > 0) where = [WORDS.back, step];
+        else if (misses[0] > 1) where = [WORDS.againCount, misses[0]];
         step = Math.max(0, step - 1);
-        draw(where);
+        draw(...where);
       }
 
       find('.yes').addEventListener('click', () => answer(true));

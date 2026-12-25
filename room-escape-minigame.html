@@ -1,9 +1,9 @@
 <!doctype html>
-<html lang="ko">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>방탈출 미니게임</title>
+<title>Room Escape Minigame</title>
 <style data-frame>
 /* Pixel frame, shared parts and the place of each room's panel. Other room styles live in rooms/<id>.js.
    One picture cell is --k wide: 3px on a 1200px screen, 1.5px on a 360px phone. */
@@ -73,7 +73,11 @@ img { image-rendering: pixelated; user-select: none; }
   min-height: 44px;
   padding: 0 12px;
 }
-.is-start .frame-top, .is-ending .frame-top { display: none; }
+.is-start .frame-top, .is-ending .frame-top { justify-content: flex-end; }
+.is-start .doors, .is-ending .doors { display: none; }
+/* The language comes first in the page and last in the row. */
+.langs { order: 1; display: flex; flex: none; }
+.room-title { margin-right: auto; }
 
 .room-title { font: 400 20px/1.3 PixelTitle, Pixel, sans-serif; }
 .room-title:focus, .cover-title:focus { outline: none; }
@@ -83,6 +87,13 @@ img { image-rendering: pixelated; user-select: none; }
 .door.is-now { background: #ffe07a; box-shadow: 0 0 0 3px var(--exit); }
 .door.is-open { background: var(--edge); box-shadow: inset 3px 3px #94553f, inset -3px 0 #94553f; }
 .door.is-skipped { background: none; box-shadow: inset 3px 3px #4c607a, inset -3px -3px #4c607a; }
+
+/* One button in two halves; the lit half is the language in use. */
+.lang { min-height: 36px; padding: 2px 10px; background: #25304a; color: #a6b8b4; border: 0; box-shadow: inset 0 -3px #18203a, inset 0 3px #3d4d63; }
+.lang:hover { background: #3d4d63; }
+.lang[aria-pressed="true"] { background: #ffe07a; color: #1b1f3b; box-shadow: inset 0 -3px #c98a3c, inset 0 3px #fff6d8; }
+.lang:focus-visible { outline-offset: -3px; outline-color: #fff; }
+.lang[aria-pressed="true"]:focus-visible { outline-color: #213a72; }
 
 .frame-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-height: 56px; padding: 6px 12px; }
 .frame-button {
@@ -204,6 +215,11 @@ img { image-rendering: pixelated; user-select: none; }
 .room-switch   { --cx: 172; --top: 13; --rows: 137; }
 .room-form     { --cx: 185; --top: 72; --rows: 110; }
 
+@media (max-width: 1099px) {
+  .frame-top { flex-wrap: wrap; padding: 6px 12px; }
+  .room-title { order: 2; flex: 1 1 100%; }
+}
+
 @media (min-width: 1100px) {
   body { font-size: 20px; line-height: 1.4; }
   .frame-top { padding: 0 18px; }
@@ -221,6 +237,9 @@ img { image-rendering: pixelated; user-select: none; }
   .cleared .building { height: min(100vh - 44px, 234 * var(--k)); }
   .building .art { top: auto; bottom: 0; }
 
+  /* On the start and the ending the picture reaches up to the edge, so the language stands on it. */
+  .frame { position: relative; }
+  .is-start .frame-top, .is-ending .frame-top { position: absolute; inset: 0 0 auto; z-index: 1; min-height: 56px; }
   .cover, .cleared { display: block; }
   .cover-box, .cleared-box { position: absolute; left: 48px; width: 420px; padding: 0; }
   .is-start .cover-box { top: 150px; }
@@ -359,16 +378,96 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 <div class="frame">
   <header class="frame-top">
     <h1 class="room-title" tabindex="-1" hidden></h1>
-    <ol class="doors" aria-label="방 순서"></ol>
+    <ol class="doors"></ol>
   </header>
   <main></main>
   <footer class="frame-foot" hidden>
-    <button type="button" class="frame-button hint-button">힌트 보기</button>
-    <button type="button" class="frame-button restart-button">방 처음부터</button>
-    <button type="button" class="frame-button skip-button" hidden>이 방 건너뛰기</button>
+    <button type="button" class="frame-button hint-button"></button>
+    <button type="button" class="frame-button restart-button"></button>
+    <button type="button" class="frame-button skip-button" hidden></button>
     <ol class="hints" aria-live="polite"></ol>
   </footer>
 </div>
+<script>
+// English or Korean. Every text on the screen is a pair, { en, ko }, and each side can be a function.
+// Changing the language rewrites the texts in place, so nothing the player has done is lost.
+(function () {
+  const KEY = 'room-escape-minigame/lang';
+  const NAMES = { en: 'English', ko: '한국어' };
+  const GROUP = { en: 'Language', ko: '언어' };
+  const kept = new WeakMap(); // node -> { text: [pair, ...args], 'aria-label': [pair, ...args] }
+  let now = 'en';
+  try {
+    if (localStorage.getItem(KEY) === 'ko') now = 'ko';
+  } catch { /* the browser may keep nothing; then every visit starts in English */ }
+
+  const isPair = (it) => it !== null && typeof it === 'object' && 'en' in it;
+
+  // An argument can be a pair too, for example the name of a thing inside a sentence.
+  function say(pair, ...args) {
+    const words = pair[now];
+    return typeof words === 'function' ? words(...args.map((arg) => (isPair(arg) ? say(arg) : arg))) : words;
+  }
+
+  function write(node, place) {
+    const words = say(...kept.get(node)[place]);
+    if (place !== 'text') node.setAttribute(place, words);
+    else if (node.textContent !== words) node.textContent = words;
+  }
+
+  function keep(node, place, said) {
+    kept.set(node, { ...kept.get(node), [place]: said });
+    write(node, place);
+  }
+
+  // Without a pair the node is emptied.
+  function text(node, pair, ...args) {
+    if (pair) { keep(node, 'text', [pair, ...args]); return; }
+    const { text: gone, ...rest } = kept.get(node) ?? {};
+    kept.set(node, rest);
+    node.textContent = '';
+  }
+
+  // Fills <p data-text="a.b"> with words.a.b, and data-label the same way for screen readers.
+  function fill(root, words) {
+    const find = (path) => path.split('.').reduce((at, key) => at[key], words);
+    for (const node of root.querySelectorAll('[data-text]')) text(node, find(node.dataset.text));
+    for (const node of root.querySelectorAll('[data-label]')) keep(node, 'aria-label', [find(node.dataset.label)]);
+  }
+
+  function set(lang) {
+    now = lang;
+    try { localStorage.setItem(KEY, lang); } catch { /* see above */ }
+    document.documentElement.lang = lang;
+    for (const node of document.querySelectorAll('*')) {
+      for (const place of Object.keys(kept.get(node) ?? {})) write(node, place);
+    }
+    for (const button of document.querySelectorAll('.lang')) button.setAttribute('aria-pressed', button.lang === lang);
+    document.dispatchEvent(new Event('langchange'));
+  }
+
+  function buttons() {
+    const group = document.createElement('div');
+    group.className = 'langs';
+    group.setAttribute('role', 'group');
+    keep(group, 'aria-label', [GROUP]);
+    group.append(...Object.entries(NAMES).map(([lang, name]) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'lang';
+      button.lang = lang;
+      button.textContent = name;
+      button.setAttribute('aria-pressed', lang === now);
+      button.addEventListener('click', () => set(lang));
+      return button;
+    }));
+    return group;
+  }
+
+  document.documentElement.lang = now;
+  window.Lang = { text, fill, buttons, label: (node, pair, ...args) => keep(node, 'aria-label', [pair, ...args]) };
+})();
+</script>
 <script>
 // Made by art/src/build.py. Do not edit art.js by hand; edit the source and build again.
 // Usage is described in RULES.md, section 5.
@@ -487,7 +586,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       if (!PICTURES[`${name}:ko`]) continue;
       const now = picture(name);
       img.src = now[4];
-      if (img.dataset.art) img.style.cssText = at(now);
+      if (img.dataset.art) img.setAttribute('style', at(now));
     }
   });
 
@@ -498,8 +597,48 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 // Game frame: start screen, room order, hints, skipping and the ending.
 // index.html#<room id> opens the game directly at that room.
 (function () {
+  const WORDS = {
+    title: { en: 'Room Escape Minigame', ko: '방탈출 미니게임' },
+    about: {
+      en: (n) => `Each of the ${n} rooms here has a screen that is a little unhelpful. Do the one thing a room asks and you are out, and its light goes off.`,
+      ko: (n) => `이 건물의 방 ${n}개는 화면이 조금씩 불친절합니다. 방마다 할 일 하나를 해내면 나가고, 나간 방은 불이 꺼집니다.`,
+    },
+    stuck: { en: 'If you get stuck, open a hint. The hints play no tricks.', ko: '막히면 힌트를 여세요. 힌트는 속이지 않습니다.' },
+    enter: { en: 'Go in', ko: '들어가기' },
+    doors: { en: 'Rooms in order', ko: '방 순서' },
+    door: { en: (n, state) => `Room ${n}, ${state}`, ko: (n, state) => `${n}번 방, ${state}` },
+    states: {
+      closed: { en: 'still closed', ko: '아직 닫힘' },
+      open: { en: 'you got out', ko: '나옴' },
+      skipped: { en: 'skipped', ko: '건너뜀' },
+      now: { en: 'you are here', ko: '지금 여기' },
+    },
+    roomTitle: { en: (n, title) => `Room ${n}. ${title}`, ko: (n, title) => `${n}번 방. ${title}` },
+    broken: { en: 'This room is broken. You can skip it with the button below.', ko: '이 방은 고장 났습니다. 아래 버튼으로 건너뛸 수 있습니다.' },
+    out: { en: 'You are out.', ko: '나왔습니다.' },
+    next: { en: 'Next room', ko: '다음 방' },
+    outside: { en: 'Go outside', ko: '밖으로' },
+    ending: { en: 'You made it outside', ko: '밖으로 나왔습니다' },
+    time: { en: 'Time', ko: '걸린 시간' },
+    seconds: { en: (s) => `${s} s`, ko: (s) => `${s}초` },
+    minutes: { en: (m, s) => `${m} min ${s} s`, ko: (m, s) => `${m}분 ${s}초` },
+    hints: { en: 'Hints', ko: '힌트' },
+    hintCount: { en: (n) => `${n}`, ko: (n) => `${n}번` },
+    skips: { en: 'Skipped rooms', ko: '건너뛴 방' },
+    skipCount: { en: (n) => `${n}`, ko: (n) => `${n}개` },
+    skippedBy: { en: (maker) => `${maker}, skipped`, ko: (maker) => `${maker}, 건너뜀` },
+    again: { en: 'Play again', ko: '처음부터 다시' },
+    hint: { en: (n, all) => `Show a hint (${n}/${all})`, ko: (n, all) => `힌트 보기 (${n}/${all})` },
+    answer: { en: (n, all) => `Show the answer (${n}/${all})`, ko: (n, all) => `답 보기 (${n}/${all})` },
+    hintless: { en: 'Show a hint', ko: '힌트 보기' },
+    hintsDone: { en: 'No more hints', ko: '힌트 끝' },
+    noHints: { en: 'This room has no hints yet.', ko: '이 방에는 아직 힌트가 없습니다.' },
+    theAnswer: { en: (hint) => `Answer: ${hint}`, ko: (hint) => `답: ${hint}` },
+    restart: { en: 'Restart room', ko: '방 처음부터' },
+    skip: { en: 'Skip this room', ko: '이 방 건너뛰기' },
+  };
   const rooms = [];
-  window.Escape = { rooms, addRoom: (room) => rooms.push(room) };
+  window.Escape = { rooms, words: WORDS, addRoom: (room) => rooms.push(room) };
 
   const $ = (selector) => document.querySelector(selector);
   const frame = $('.frame');
@@ -516,15 +655,16 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   let startedAt = 0;
   let leaveRoom = () => {};
 
-  function el(tag, className, text) {
+  // pair and args: see lang.js
+  function el(tag, className, pair, ...args) {
     const node = document.createElement(tag);
     if (className) node.className = className;
-    if (text !== undefined) node.textContent = text;
+    if (pair) Lang.text(node, pair, ...args);
     return node;
   }
 
-  function button(text, onClick) {
-    const node = el('button', 'exit-button', text);
+  function button(pair, onClick) {
+    const node = el('button', 'exit-button', pair);
     node.type = 'button';
     node.addEventListener('click', onClick);
     return node;
@@ -548,15 +688,15 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   function drawDoors() {
     $('.doors').replaceChildren(...rooms.map((room, i) => {
       const door = el('li', 'door');
-      let state = '아직 닫힘';
-      if (results[i] === 'open') { door.classList.add('is-open'); state = '나옴'; }
-      else if (results[i] === 'skipped') { door.classList.add('is-skipped'); state = '건너뜀'; }
+      let state = 'closed';
+      if (results[i] === 'open') { door.classList.add('is-open'); state = 'open'; }
+      else if (results[i] === 'skipped') { door.classList.add('is-skipped'); state = 'skipped'; }
       else if (i === index) {
         door.classList.add('is-now');
         door.setAttribute('aria-current', 'step');
-        state = '지금 여기';
+        state = 'now';
       }
-      door.setAttribute('aria-label', `${i + 1}번 방, ${state}`);
+      Lang.label(door, WORDS.door, i + 1, WORDS.states[state]);
       return door;
     }));
   }
@@ -579,10 +719,10 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   function showStart() {
     index = -1;
     results = [];
-    showCover('start', document.title, [
-      el('p', 'cover-text', `이 건물의 방 ${rooms.length}개는 화면이 조금씩 불친절합니다. 방마다 할 일 하나를 해내면 나가고, 나간 방은 불이 꺼집니다.`),
-      el('p', 'cover-text', '막히면 힌트를 여세요. 힌트는 속이지 않습니다.'),
-      button('들어가기', () => startAt(0)),
+    showCover('start', WORDS.title, [
+      el('p', 'cover-text', WORDS.about, rooms.length),
+      el('p', 'cover-text', WORDS.stuck),
+      button(WORDS.enter, () => startAt(0)),
     ]);
   }
 
@@ -596,27 +736,27 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   function showEnding() {
     index = rooms.length;
     const seconds = Math.round((Date.now() - startedAt) / 1000);
-    const time = seconds < 60 ? `${seconds}초` : `${Math.floor(seconds / 60)}분 ${seconds % 60}초`;
+    const time = seconds < 60 ? [WORDS.seconds, seconds] : [WORDS.minutes, Math.floor(seconds / 60), seconds % 60];
     const skipped = results.filter((r) => r === 'skipped').length;
     const records = el('dl', 'records');
-    const facts = [['걸린 시간', time], ['힌트', `${hintsSeen}번`]];
-    if (skipped) facts.push(['건너뛴 방', `${skipped}개`]);
-    records.append(...facts.map(([name, value]) => {
+    const facts = [[WORDS.time, ...time], [WORDS.hints, WORDS.hintCount, hintsSeen]];
+    if (skipped) facts.push([WORDS.skips, WORDS.skipCount, skipped]);
+    records.append(...facts.map(([name, ...value]) => {
       const row = el('div');
-      row.append(el('dt', '', name), el('dd', '', value));
+      row.append(el('dt', '', name), el('dd', '', ...value));
       return row;
     }));
     const makers = el('ol', 'makers');
     makers.append(...rooms.map((room, i) => {
       const row = el('li');
       row.append(el('span', '', room.title), ' ',
-        el('span', 'small', results[i] === 'skipped' ? `${room.maker}, 건너뜀` : room.maker));
+        results[i] === 'skipped' ? el('span', 'small', WORDS.skippedBy, room.maker) : el('span', 'small', room.maker));
       return row;
     }));
-    showCover('ending', '밖으로 나왔습니다', [
+    showCover('ending', WORDS.ending, [
       records,
       makers,
-      button('처음부터 다시', showStart),
+      button(WORDS.again, showStart),
     ]).focus();
   }
 
@@ -628,7 +768,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   function showRoom(i) {
     index = i;
     const room = rooms[i];
-    roomTitle.textContent = `${i + 1}번 방. ${room.title}`;
+    Lang.text(roomTitle, WORDS.roomTitle, i + 1, room.title);
     setScreen('room');
     hintButton.disabled = false;
     skipButton.hidden = true;
@@ -665,7 +805,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       if (left && typeof cleanup === 'function') cleanup(); // cleared while mounting
     } catch (error) {
       console.error(error);
-      stage.replaceChildren(el('p', 'say', '이 방은 고장 났습니다. 아래 버튼으로 건너뛸 수 있습니다.'));
+      stage.replaceChildren(el('p', 'say', WORDS.broken));
       skipButton.hidden = false;
     }
   }
@@ -676,8 +816,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     setScreen('cleared');
     const cleared = el('section', 'cleared');
     const box = el('div', 'cleared-box');
-    const next = button(index + 1 < rooms.length ? '다음 방' : '밖으로', goNext);
-    box.append(el('p', 'cleared-title', '나왔습니다.'));
+    const next = button(index + 1 < rooms.length ? WORDS.next : WORDS.outside, goNext);
+    box.append(el('p', 'cleared-title', WORDS.out));
     if (room.why) box.append(el('p', 'cleared-why', room.why));
     box.append(next);
     cleared.append(...building(), box);
@@ -691,20 +831,20 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   function labelHintButton() {
     const { length } = roomHints();
     const next = hintList.children.length + 1;
-    if (!length) hintButton.textContent = '힌트 보기';
-    else if (next < length) hintButton.textContent = `힌트 보기 (${next}/${length})`;
-    else if (next === length) hintButton.textContent = `답 보기 (${next}/${length})`;
-    else hintButton.textContent = '힌트 끝';
+    if (!length) Lang.text(hintButton, WORDS.hintless);
+    else if (next < length) Lang.text(hintButton, WORDS.hint, next, length);
+    else if (next === length) Lang.text(hintButton, WORDS.answer, next, length);
+    else Lang.text(hintButton, WORDS.hintsDone);
   }
 
   hintButton.addEventListener('click', () => {
     const hints = roomHints();
     const shown = hintList.children.length;
     if (hints.length) {
-      hintList.append(el('li', '', (shown + 1 === hints.length ? '답: ' : '') + hints[shown]));
+      hintList.append(shown + 1 === hints.length ? el('li', '', WORDS.theAnswer, hints[shown]) : el('li', '', hints[shown]));
       hintsSeen += 1;
     } else {
-      hintList.append(el('li', '', '이 방에는 아직 힌트가 없습니다.'));
+      hintList.append(el('li', '', WORDS.noHints));
     }
     if (shown + 1 >= hints.length) {
       hintButton.disabled = true;
@@ -712,6 +852,13 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     }
     labelHintButton();
   });
+
+  Lang.text($('title'), WORDS.title);
+  Lang.label($('.doors'), WORDS.doors);
+  Lang.text($('.restart-button'), WORDS.restart);
+  Lang.text(skipButton, WORDS.skip);
+  // First in the page, so Tab goes from the room title straight into the room.
+  $('.frame-top').prepend(Lang.buttons());
 
   $('.restart-button').addEventListener('click', mountRoom);
 
@@ -730,43 +877,42 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 })();
 </script>
 <script>
-// Hints per room id, shown one line at a time from vague to specific.
-// Example: runaway: ['첫 번째 힌트', '두 번째 힌트'],
+// Hints per room id, shown one line at a time from vague to specific. The last one is the answer.
 window.HINTS = {
   runaway: [
-    '달아날 때마다 달라지는 버튼의 다리와 땀을 보세요.',
-    '버튼은 쫓길수록 지치고, 키보드는 피하지 않습니다.',
-    '확인 버튼을 다섯 번 쫓은 뒤, 지쳐서 멈춘 버튼을 누르세요.',
+    { en: 'Look at the legs and the sweat. They change every time the button runs.', ko: '달아날 때마다 달라지는 버튼의 다리와 땀을 보세요.' },
+    { en: 'Being chased wears the button out, and it does not run from the keyboard.', ko: '버튼은 쫓길수록 지치고, 키보드는 피하지 않습니다.' },
+    { en: 'Chase the OK button five times. When it is too tired to run, press it.', ko: '확인 버튼을 다섯 번 쫓은 뒤, 지쳐서 멈춘 버튼을 누르세요.' },
   ],
   consent: [
-    '항목 이름 아래의 작은 글이 끄는 순서를 알려 줍니다.',
-    '다른 항목을 다시 켜는 항목부터 먼저 끄세요.',
-    '고양이, 사장님, 첫 빵, 이름 투표, 마감 할인 순으로 끄고 이대로 나가기를 누르세요.',
+    { en: 'The small print under each name tells you what order to use.', ko: '항목 이름 아래의 작은 글이 끄는 순서를 알려 줍니다.' },
+    { en: 'Before you turn something off, turn off whatever would wake it up again.', ko: '다른 항목을 다시 켜는 항목부터 먼저 끄세요.' },
+    { en: 'Turn off the cat, the owner, the first loaf, the bun vote and the deals, in that order. Then press Leave like this.', ko: '고양이, 사장님, 첫 빵, 이름 투표, 마감 할인 순으로 끄고 이대로 나가기를 누르세요.' },
   ],
   disguise: [
-    '파는 버튼 말고 문 주변을 보세요.',
-    '손잡이 없는 가게 문은 발로 밟아서 엽니다.',
-    '문 앞의 "안녕히 가세요" 발판을 누르세요.',
+    { en: 'Look around the door, not at the buttons for sale.', ko: '파는 버튼 말고 문 주변을 보세요.' },
+    { en: 'A shop door with no handle opens with your foot.', ko: '손잡이 없는 가게 문은 발로 밟아서 엽니다.' },
+    { en: 'Press the "Step outside" mat in front of the door.', ko: '문 앞의 "안녕히 가세요" 발판을 누르세요.' },
   ],
   confirm: [
-    '질문을 끝까지 읽으세요. 확인과 취소의 뜻은 늘 같습니다.',
-    '"취소"가 겹친 말을 풀어서, 나가겠다는 쪽을 고르세요.',
-    '1번 질문부터 확인, 취소, 확인, 확인, 취소, 취소를 차례로 누르세요.',
+    { en: 'Read each question to the end. OK and Cancel always mean the same thing.', ko: '질문을 끝까지 읽으세요. 확인과 취소의 뜻은 늘 같습니다.' },
+    { en: 'Untangle the piled-up cancels and pick the side that leaves.', ko: '"취소"가 겹친 말을 풀어서, 나가겠다는 쪽을 고르세요.' },
+    { en: 'From question 1, press OK, Cancel, OK, OK, Cancel, Cancel.', ko: '1번 질문부터 확인, 취소, 확인, 확인, 취소, 취소를 차례로 누르세요.' },
   ],
   progress: [
-    '진행률 막대 말고 답 버튼의 글을 보세요.',
-    '이야깃거리가 있는 답은 질문을 늘립니다. 할 말을 끝내는 답을 고르세요.',
-    '앞의 두 질문은 아무거나 답하고, "없습니다", "보내지 않으셔도 됩니다", "질문지를 버리기", "설문지 내고 나가기"를 차례로 누르세요.',
+    { en: 'Read the answer buttons, not the progress bar.', ko: '진행률 막대 말고 답 버튼의 글을 보세요.' },
+    { en: 'An answer that gives them something to ask about adds a question. Pick the one that ends the talk.', ko: '이야깃거리가 있는 답은 질문을 늘립니다. 할 말을 끝내는 답을 고르세요.' },
+    { en: 'Any answer to the first two. Then "No", "No need to send it", "Throw them away" and "Hand it in and leave".', ko: '앞의 두 질문은 아무거나 답하고, "없습니다", "보내지 않으셔도 됩니다", "질문지를 버리기", "설문지 내고 나가기"를 차례로 누르세요.' },
   ],
   switch: [
-    '스위치의 글자 말고 위의 그림을 보세요.',
-    '스위치를 누르면 그림의 빛, 끈, 고양이, 물 가운데 하나가 바뀝니다.',
-    '방 처음부터를 누른 다음, 복도 등과 바닥 난방을 한 번씩 누르고 문 열기를 누르세요.',
+    { en: 'Look at the picture above, not at the words on the switches.', ko: '스위치의 글자 말고 위의 그림을 보세요.' },
+    { en: 'Each switch changes one thing in the picture: the light, the ribbons, the cat or the water.', ko: '스위치를 누르면 그림의 빛, 끈, 고양이, 물 가운데 하나가 바뀝니다.' },
+    { en: 'Press Restart room. Then press Hall light and Floor heating once each, and Open the door.', ko: '방 처음부터를 누른 다음, 복도 등과 바닥 난방을 한 번씩 누르고 문 열기를 누르세요.' },
   ],
   form: [
-    '무게 칸 말고 저울과 짐을 보세요.',
-    '짐을 눌러 저울에 올리고 서류를 내면 조건이 하나씩 나옵니다.',
-    '화분, 라디오, 주전자만 저울에 올리고 서류를 내세요.',
+    { en: 'Look at the scale and the luggage, not at the weight box.', ko: '무게 칸 말고 저울과 짐을 보세요.' },
+    { en: 'Press luggage to put it on the scale. Each time you hand in the form, you learn one more rule.', ko: '짐을 눌러 저울에 올리고 서류를 내면 조건이 하나씩 나옵니다.' },
+    { en: 'Put only the plant, the radio and the kettle on the scale, then hand in the form.', ko: '화분, 라디오, 주전자만 저울에 올리고 서류를 내세요.' },
   ],
 };
 </script>
@@ -788,6 +934,10 @@ window.HINTS = {
   const REST_MS = 260; // one approach counts once
   const STEP_MS = 90;
   const POSES = ['stand', 'run1', 'run2', 'tired'];
+  const WORDS = {
+    goal: { en: 'Press OK and you are out.', ko: '확인을 누르면 나갑니다.' },
+    ok: { en: 'OK', ko: '확인' },
+  };
 
   const CSS = `
     .room-runaway .picture { position: relative; }
@@ -813,27 +963,32 @@ window.HINTS = {
 
   Escape.addRoom({
     id: 'runaway',
-    title: '확인만 누르면 됩니다',
-    maker: '제품개발',
+    title: { en: 'Just press OK', ko: '확인만 누르면 됩니다' },
+    maker: { en: 'Product Development', ko: '제품개발' },
     art: true,
-    why: '버튼은 다섯 번 쫓기면 지치고, 키보드로는 처음부터 눌렸습니다. 늦게 뜬 광고가 버튼을 밀어내는 화면에서도 이렇게 엉뚱한 곳을 누르게 됩니다.',
+    why: {
+      en: 'Five chases wore the button out, and the keyboard could press it from the start. A late ad that pushes a button aside makes you miss it in just this way.',
+      ko: '버튼은 다섯 번 쫓기면 지치고, 키보드로는 처음부터 눌렸습니다. 늦게 뜬 광고가 버튼을 밀어내는 화면에서도 이렇게 엉뚱한 곳을 누르게 됩니다.',
+    },
+    words: WORDS,
 
     mount(root, api) {
       root.innerHTML = `
         <style>${CSS}</style>
-        <p class="goal">확인을 누르면 나갑니다.</p>
+        <p class="goal" data-text="goal"></p>
         <div class="picture">
           ${Art.scene('runaway')}
           <div class="field">
             <div class="runner">
               <div class="torso">
-                <button type="button" class="btn btn-strong">확인</button>
+                <button type="button" class="btn btn-strong" data-text="ok"></button>
                 ${`<span class="drop" hidden>${Art.pic('runaway/drop')}</span>`.repeat(TIRED - 1)}
               </div>
               <div class="legs">${POSES.map((pose) => Art.pic(`runaway/legs-${pose}`)).join('')}</div>
             </div>
           </div>
         </div>`;
+      Lang.fill(root, WORDS);
       const field = root.querySelector('.field');
       const runner = root.querySelector('.runner');
       const button = root.querySelector('.btn');
@@ -946,16 +1101,25 @@ window.HINTS = {
 (function () {
   // Listed in screen order. Turning an item off turns `wakes` back on.
   const ITEMS = [
-    { id: 'first', name: '첫 빵 알림', wakes: 'vote',
-      note: '끄면 남은 빵이 \'빵 이름 투표\'를 다시 켭니다.' },
-    { id: 'sale', name: '마감 할인 소식' },
-    { id: 'boss', name: '사장님 안부 문자', wakes: 'first',
-      note: '끄면 일찍 나온 사장님이 \'첫 빵 알림\'을 다시 켭니다.' },
-    { id: 'vote', name: '빵 이름 투표', wakes: 'sale',
-      note: '끄면 이름 없는 빵이 \'마감 할인 소식\'을 다시 켭니다.' },
-    { id: 'cat', name: '가게 고양이 출근 보고', wakes: 'boss',
-      note: '끄면 서운한 사장님이 \'사장님 안부 문자\'를 다시 켭니다.' },
+    { id: 'first', name: { en: 'First loaf alert', ko: '첫 빵 알림' }, wakes: 'vote',
+      note: { en: 'Turn it off and the unsold loaves turn "Name that bun" back on.', ko: '끄면 남은 빵이 \'빵 이름 투표\'를 다시 켭니다.' } },
+    { id: 'sale', name: { en: 'Closing time deals', ko: '마감 할인 소식' } },
+    { id: 'boss', name: { en: 'Regards from the owner', ko: '사장님 안부 문자' }, wakes: 'first',
+      note: { en: 'Turn it off and the owner comes in early and turns "First loaf alert" back on.', ko: '끄면 일찍 나온 사장님이 \'첫 빵 알림\'을 다시 켭니다.' } },
+    { id: 'vote', name: { en: 'Name that bun', ko: '빵 이름 투표' }, wakes: 'sale',
+      note: { en: 'Turn it off and the nameless bun turns "Closing time deals" back on.', ko: '끄면 이름 없는 빵이 \'마감 할인 소식\'을 다시 켭니다.' } },
+    { id: 'cat', name: { en: 'Shop cat attendance report', ko: '가게 고양이 출근 보고' }, wakes: 'boss',
+      note: { en: 'Turn it off and the hurt owner turns "Regards from the owner" back on.', ko: '끄면 서운한 사장님이 \'사장님 안부 문자\'를 다시 켭니다.' } },
   ];
+  const WORDS = {
+    goal: { en: 'Turn off all the news from the bakery, then leave.', ko: '빵집 소식을 모두 끄고 나가세요.' },
+    leave: { en: 'Leave like this', ko: '이대로 나가기' },
+    woken: { en: (name) => `Back on: ${name}`, ko: (name) => `다시 켜진 항목: ${name}` },
+    tip: { en: 'First turn off the one that keeps waking it.', ko: '다시 켜는 쪽을 먼저 꺼야 합니다.' },
+    wokenTip: { en: (name, tip) => `Back on: ${name}\n${tip}`, ko: (name, tip) => `다시 켜진 항목: ${name}\n${tip}` },
+    left: { en: (n) => `${n} still on.`, ko: (n) => `아직 ${n}개가 켜져 있습니다.` },
+    items: ITEMS,
+  };
   const PATIENCE = 5;
 
   const CSS = `
@@ -974,36 +1138,41 @@ window.HINTS = {
 
   Escape.addRoom({
     id: 'consent',
-    title: '빵은 안 사도 됩니다',
-    maker: '고객개척',
+    title: { en: 'No bread purchase necessary', ko: '빵은 안 사도 됩니다' },
+    maker: { en: 'Customer Outreach', ko: '고객개척' },
     art: true,
-    why: '항목 하나를 끄면 다른 항목이 다시 켜지는 방이었습니다. 실제 화면이 이러면 다 끈 줄 알고 넘어가 원치 않는 광고를 계속 받습니다.',
+    why: {
+      en: 'Turning one thing off here turned another back on. On a real page you would think you were done, and the ads you never wanted would keep coming.',
+      ko: '항목 하나를 끄면 다른 항목이 다시 켜지는 방이었습니다. 실제 화면이 이러면 다 끈 줄 알고 넘어가 원치 않는 광고를 계속 받습니다.',
+    },
+    words: WORDS,
 
     mount(root, api) {
       root.innerHTML = `
         <style>${CSS}</style>
-        <p class="goal">빵집 소식을 모두 끄고 나가세요.</p>
+        <p class="goal" data-text="goal"></p>
         <div aria-hidden="true">${Art.scene('consent', ITEMS.map((item) => Art.sprite(`consent/${item.id}`, true)).join(''))}</div>
         <div class="panel is-paper">
-          <ul class="items">${ITEMS.map((item) => `
+          <ul class="items">${ITEMS.map((item, i) => `
             <li><label class="check">
               <input type="checkbox" data-id="${item.id}" checked>
-              <span><strong>${item.name}</strong>${item.note ? `<span class="small">${item.note}</span>` : ''}</span>
+              <span><strong data-text="items.${i}.name"></strong>${item.note ? `<span class="small" data-text="items.${i}.note"></span>` : ''}</span>
             </label></li>`).join('')}
           </ul>
           <div class="row">
-            <button type="button" class="btn">이대로 나가기</button>
+            <button type="button" class="btn" data-text="leave"></button>
             <p class="status" aria-live="polite"></p>
           </div>
         </div>`;
+      Lang.fill(root, WORDS);
       const status = root.querySelector('.status');
       const box = (id) => root.querySelector(`[data-id="${id}"]`);
       let woken = 0;
 
       // quiet: the picture and the row already show it, so the text is only for screen readers.
-      function tell(text, quiet) {
+      function tell(quiet, ...said) {
         status.classList.toggle('is-quiet', quiet);
-        status.textContent = text;
+        Lang.text(status, ...said);
       }
       // Shows the things that are on, then rings and marks the ones to look at.
       function mark(ids, name) {
@@ -1025,16 +1194,17 @@ window.HINTS = {
           woken += 1;
         }
         mark(wakes ? [item.wakes] : [], 'is-woken');
-        const extra = woken >= PATIENCE ? '다시 켜는 쪽을 먼저 꺼야 합니다.' : '';
-        const news = wakes ? `다시 켜진 항목: ${ITEMS.find((i) => i.id === item.wakes).name}` : '';
-        tell([news, extra].filter(Boolean).join('\n'), !extra);
+        const tip = woken >= PATIENCE;
+        const news = wakes && ITEMS.find((i) => i.id === item.wakes).name;
+        if (news) tell(!tip, tip ? WORDS.wokenTip : WORDS.woken, news, WORDS.tip);
+        else tell(!tip, tip ? WORDS.tip : null);
       });
 
       root.querySelector('.btn').addEventListener('click', () => {
         const left = ITEMS.filter((i) => box(i.id).checked).map((i) => i.id);
         if (left.length === 0) return api.clear();
         mark(left, 'is-left');
-        tell(`아직 ${left.length}개가 켜져 있습니다.`, false);
+        tell(false, WORDS.left, left.length);
       });
     },
 
@@ -1052,18 +1222,31 @@ window.HINTS = {
 (function () {
   // [label, price, what the shopkeeper says when it is pressed]
   const WARES = [
-    ['나가기', '휘파람 두 번', '견본입니다. 눌리는 느낌만 납니다.'],
-    ['문 열기', '낮잠 10분', '서랍장 문에 다는 버튼입니다.'],
-    ['진짜 나가기', '양말 한 짝', '이름만 진짜 나가기입니다.'],
-    ['확인', '하품 한 번', '확인했습니다. 그게 전부입니다.'],
-    ['출구', '소문 하나', '지하 2층 출구용입니다. 여기는 단층입니다.'],
-    ['닫기', '단추 세 개', '가게 문은 이미 닫혀 있습니다.'],
+    [{ en: 'Leave', ko: '나가기' }, { en: '2 whistles', ko: '휘파람 두 번' },
+      { en: 'A display model. It is a pleasure to press, and that is all.', ko: '견본입니다. 눌리는 느낌만 납니다.' }],
+    [{ en: 'Open door', ko: '문 열기' }, { en: 'one nap', ko: '낮잠 10분' },
+      { en: 'That one goes on cupboard doors.', ko: '서랍장 문에 다는 버튼입니다.' }],
+    [{ en: 'Really leave', ko: '진짜 나가기' }, { en: 'odd sock', ko: '양말 한 짝' },
+      { en: '"Really" is only the brand name.', ko: '이름만 진짜 나가기입니다.' }],
+    [{ en: 'OK', ko: '확인' }, { en: 'one yawn', ko: '하품 한 번' },
+      { en: 'OK. That is the whole product.', ko: '확인했습니다. 그게 전부입니다.' }],
+    [{ en: 'Exit', ko: '출구' }, { en: 'one rumor', ko: '소문 하나' },
+      { en: 'That is for exits two floors down. We have one floor.', ko: '지하 2층 출구용입니다. 여기는 단층입니다.' }],
+    [{ en: 'Close', ko: '닫기' }, { en: '3 buttons', ko: '단추 세 개' },
+      { en: 'The shop door is already closed.', ko: '가게 문은 이미 닫혀 있습니다.' }],
   ];
-  // What the picture shows, for screen readers only.
-  const DOOR = '문은 꿈쩍하지 않고, 문 앞에서 뭔가 들썩입니다.';
-  const TELL = '발밑이 살짝 꺼지더니 문이 딸깍합니다.';
-  const GLANCE = '주인이 바닥을 봅니다.';
-  const NUDGE = '"다들 발로 여시던데요."';
+  const WORDS = {
+    goal: { en: 'Open the shop door and leave.', ko: '가게 문을 열고 나가세요.' },
+    mat: { en: 'Doormat. Step outside', ko: '발판. 안녕히 가세요' },
+    handle: { en: 'Our customers go home with their hands full, so we never put a handle on the door.', ko: '양손 가득 사 가는 분이 많아 문에 손잡이를 달지 않았습니다.' },
+    sample: { en: 'sample', ko: '견본' },
+    nudge: { en: '"Most people open it with a foot."', ko: '"다들 발로 여시던데요."' },
+    // What the picture shows, for screen readers only.
+    door: { en: 'The door does not budge, but something in front of it gives a little jump.', ko: '문은 꿈쩍하지 않고, 문 앞에서 뭔가 들썩입니다.' },
+    tell: { en: 'The floor sinks a little under your foot and the door clicks.', ko: '발밑이 살짝 꺼지더니 문이 딸깍합니다.' },
+    glance: { en: 'The shopkeeper looks at the floor.', ko: '주인이 바닥을 봅니다.' },
+    wares: WARES,
+  };
   const PATIENCE = 5;
   const SHAKE_MS = 400;
   const LEAVE_MS = 350;
@@ -1097,26 +1280,31 @@ window.HINTS = {
 
   Escape.addRoom({
     id: 'disguise',
-    title: '버튼 파는 가게',
-    maker: '상품기획',
+    title: { en: 'The button shop', ko: '버튼 파는 가게' },
+    maker: { en: 'Product Planning', ko: '상품기획' },
     art: true,
-    why: '버튼처럼 생긴 여섯 개는 모두 파는 물건이었고, 문은 발판이 열었습니다. 누를 수 있는 것이 그렇게 보이지 않으면 실제 화면에서도 하나하나 눌러 보며 찾게 됩니다.',
+    why: {
+      en: 'The six things that looked like buttons were all for sale, and the doormat opened the door. When the thing to press does not look like it, people go around a page pressing everything.',
+      ko: '버튼처럼 생긴 여섯 개는 모두 파는 물건이었고, 문은 발판이 열었습니다. 누를 수 있는 것이 그렇게 보이지 않으면 실제 화면에서도 하나하나 눌러 보며 찾게 됩니다.',
+    },
+    words: WORDS,
 
     mount(root, api) {
       root.innerHTML = `
         <style>${CSS}</style>
-        <p class="goal">가게 문을 열고 나가세요.</p>
-        <ul class="over shelf">${WARES.map(([label, price]) => `
-          <li><button type="button" class="btn">${label}</button><span class="price price-tag">${price}</span></li>`).join('')}
+        <p class="goal" data-text="goal"></p>
+        <ul class="over shelf">${WARES.map((_, i) => `
+          <li><button type="button" class="btn" data-text="wares.${i}.0"></button><span class="price price-tag" data-text="wares.${i}.1"></span></li>`).join('')}
         </ul>
         ${Art.scene('disguise', ['door-shake', 'eyes-down', 'mat-loose', 'mat-press'].map((name) => Art.sprite(`disguise/${name}`)).join('') + `
           <div class="at door-art" ${Art.spot('disguise/door')}></div>
-          <button type="button" class="at mat" aria-label="발판. 안녕히 가세요" ${Art.spot('disguise/mat')}></button>`)}
+          <button type="button" class="at mat" data-label="mat" ${Art.spot('disguise/mat')}></button>`)}
         <div class="panel">
-          <p>양손 가득 사 가는 분이 많아 문에 손잡이를 달지 않았습니다.</p>
+          <p data-text="handle"></p>
           <p class="say" aria-live="polite"></p>
         </div>
         <p class="spoken" aria-live="polite"></p>`;
+      Lang.fill(root, WORDS);
       const say = root.querySelector('.say');
       const spoken = root.querySelector('.spoken');
       const mat = root.querySelector('.mat');
@@ -1142,8 +1330,8 @@ window.HINTS = {
       function miss(line, heard) {
         misses += 1;
         const tired = misses >= PATIENCE;
-        say.textContent = tired ? NUDGE : line;
-        spoken.textContent = tired ? GLANCE : heard;
+        Lang.text(say, tired ? WORDS.nudge : line);
+        Lang.text(spoken, tired ? WORDS.glance : heard);
         Art.show(root, 'disguise/eyes-down', tired);
         if (tired) bump();
       }
@@ -1152,18 +1340,18 @@ window.HINTS = {
         Art.show(root, 'disguise/door-shake', true);
         shakeTimer = setTimeout(() => Art.show(root, 'disguise/door-shake', false), SHAKE_MS);
       }
-      const step = () => { press(true); spoken.textContent = TELL; };
+      const step = () => { press(true); Lang.text(spoken, WORDS.tell); };
       const stepOff = () => { if (!leaving) press(false); };
 
       root.querySelectorAll('.shelf li').forEach((ware, i) => {
         ware.querySelector('.btn').addEventListener('click', () => {
           ware.classList.add('is-sample');
-          ware.querySelector('.price').textContent = '견본';
-          miss(WARES[i][2], '');
+          Lang.text(ware.querySelector('.price'), WORDS.sample);
+          miss(WARES[i][2], null);
         });
       });
       root.querySelector('.door-art').addEventListener('click', () => {
-        miss('', DOOR);
+        miss(null, WORDS.door);
         shake();
         bump();
       });
@@ -1190,16 +1378,31 @@ window.HINTS = {
 </script>
 <script>
 (function () {
-  // yes: whether [확인] is the answer that keeps the visitor leaving.
+  // yes: whether OK is the answer that keeps the visitor leaving.
   // plain: the same question in easy words, shown after STUCK misses on it.
   const QUESTIONS = [
-    { ask: '이 방에서 나가시겠습니까?', yes: true, plain: '나갈까요?' },
-    { ask: '나가기를 취소할까요?', yes: false, plain: '나가지 말까요?' },
-    { ask: '나가기를 취소하지 않는 쪽으로 진행할까요?', yes: true, plain: '그대로 나갈까요?' },
-    { ask: '그럼 여기 남는 것을 취소할까요?', yes: true, plain: '남지 말까요?' },
-    { ask: '남는 것을 취소하셨습니다. 그 취소를 취소할까요?', yes: false, plain: '다시 남을까요?' },
-    { ask: '마지막입니다. 나가지 않겠다는 말씀은 없으셨습니다. 이 사실을 없던 일로 할까요?', yes: false, plain: '나가지 않겠다고 하신 것으로 바꿀까요?' },
+    { yes: true, ask: { en: 'Would you like to leave this room?', ko: '이 방에서 나가시겠습니까?' }, plain: { en: 'Leave?', ko: '나갈까요?' } },
+    { yes: false, ask: { en: 'Cancel your departure?', ko: '나가기를 취소할까요?' }, plain: { en: 'Not leave?', ko: '나가지 말까요?' } },
+    { yes: true, ask: { en: 'Proceed without canceling your departure?', ko: '나가기를 취소하지 않는 쪽으로 진행할까요?' }, plain: { en: 'Leave as planned?', ko: '그대로 나갈까요?' } },
+    { yes: true, ask: { en: 'Then shall we cancel your stay here?', ko: '그럼 여기 남는 것을 취소할까요?' }, plain: { en: 'Not stay?', ko: '남지 말까요?' } },
+    { yes: false, ask: { en: 'Your stay has been canceled. Cancel that cancellation?', ko: '남는 것을 취소하셨습니다. 그 취소를 취소할까요?' }, plain: { en: 'Stay after all?', ko: '다시 남을까요?' } },
+    { yes: false, ask: { en: 'Last one. You never said you were not leaving. Shall we undo that?', ko: '마지막입니다. 나가지 않겠다는 말씀은 없으셨습니다. 이 사실을 없던 일로 할까요?' },
+      plain: { en: 'Shall we put you down as not leaving?', ko: '나가지 않겠다고 하신 것으로 바꿀까요?' } },
   ];
+  const WORDS = {
+    goal: { en: 'Keep saying that you are leaving, to the very end, and the door opens.', ko: '끝까지 나가겠다고 답하면 문이 열립니다.' },
+    ok: { en: 'OK', ko: '확인' },
+    okMeans: { en: 'Do as the question says', ko: '물어본 대로 합니다' },
+    cancel: { en: 'Cancel', ko: '취소' },
+    cancelMeans: { en: 'Do not do as it says', ko: '물어본 대로 하지 않습니다' },
+    lamps: { en: (on, all) => `${on} of the ${all} lamps by the door are lit.`, ko: (on, all) => `문 옆의 등 ${all}개 중 ${on}개가 켜져 있습니다.` },
+    where: { en: (n) => `Question ${n}`, ko: (n) => `${n}번 질문` },
+    plainly: { en: (plain) => `In plain words: ${plain}`, ko: (plain) => `쉽게 말하면 이렇습니다. ${plain}` },
+    back: { en: (n) => `That answer means staying, so we are back at question ${n}.`, ko: (n) => `남겠다는 답이라 ${n}번 질문으로 돌아왔습니다.` },
+    again: { en: 'That answer means staying, so here is question 1 again.', ko: '남겠다는 답이라 1번 질문을 다시 여쭙니다.' },
+    againCount: { en: (n) => `That answer means staying, so here is question 1 again. (${n} times now)`, ko: (n) => `남겠다는 답이라 1번 질문을 다시 여쭙니다. (${n}번째)` },
+    questions: QUESTIONS,
+  };
   const STUCK = 4;
 
   const LEAVE_MS = 700; // long enough to see the last lamp come on
@@ -1208,7 +1411,7 @@ window.HINTS = {
     .room-confirm .where.is-back { color: var(--warn); }
     .room-confirm .ask { min-height: 3em; }
     .room-confirm .choice { display: flex; align-items: center; gap: 15px; }
-    .room-confirm .choice .btn { flex: none; min-width: 96px; }
+    .room-confirm .choice .btn { flex: none; min-width: 108px; }
     .room-confirm .is-refused .art { animation: confirm-shake 0.4s; }
     .room-confirm [data-art^="confirm/lamp-"] { animation: confirm-lamp 0.4s steps(3); }
     @keyframes confirm-shake { 25% { transform: translateX(6px); } 50% { transform: translateX(-3px); } 75% { transform: translateX(3px); } }
@@ -1221,16 +1424,20 @@ window.HINTS = {
 
   Escape.addRoom({
     id: 'confirm',
-    title: '정말 나가시겠습니까',
-    maker: '사업검증',
+    title: { en: 'Are you sure you want to leave', ko: '정말 나가시겠습니까' },
+    maker: { en: 'Business Review', ko: '사업검증' },
     art: true,
-    why: '확인과 취소는 내내 같은 뜻이었고 질문만 꼬였습니다. 실제 버튼에는 "예약 취소", "예약 유지"처럼 일어날 일을 적으면 덜 헷갈립니다.',
+    why: {
+      en: 'OK and Cancel meant the same thing all along. Only the questions were tangled. A real button is easier to trust when it says what will happen, like "Cancel booking" and "Keep booking".',
+      ko: '확인과 취소는 내내 같은 뜻이었고 질문만 꼬였습니다. 실제 버튼에는 "예약 취소", "예약 유지"처럼 일어날 일을 적으면 덜 헷갈립니다.',
+    },
+    words: WORDS,
 
     mount(root, api) {
       const pictures = QUESTIONS.map((_, i) => Art.sprite(`confirm/lamp-${i + 1}`)).join('') + Art.sprite('confirm/eyes-shut');
       root.innerHTML = `
         <style>${CSS}</style>
-        <p class="goal">끝까지 나가겠다고 답하면 문이 열립니다.</p>
+        <p class="goal" data-text="goal"></p>
         <div class="picture" role="img">${Art.scene('confirm', pictures)}</div>
         <div class="panel is-paper">
           <div class="stack" aria-live="polite">
@@ -1240,15 +1447,16 @@ window.HINTS = {
           </div>
           <div class="stack">
             <div class="choice">
-              <button type="button" class="btn yes" aria-describedby="confirm-yes">확인</button>
-              <span id="confirm-yes">물어본 대로 합니다</span>
+              <button type="button" class="btn yes" aria-describedby="confirm-yes" data-text="ok"></button>
+              <span id="confirm-yes" data-text="okMeans"></span>
             </div>
             <div class="choice">
-              <button type="button" class="btn no" aria-describedby="confirm-no">취소</button>
-              <span id="confirm-no">물어본 대로 하지 않습니다</span>
+              <button type="button" class="btn no" aria-describedby="confirm-no" data-text="cancel"></button>
+              <span id="confirm-no" data-text="cancelMeans"></span>
             </div>
           </div>
         </div>`;
+      Lang.fill(root, WORDS);
       const find = (selector) => root.querySelector(selector);
       const picture = find('.picture');
       const misses = QUESTIONS.map(() => 0);
@@ -1259,7 +1467,7 @@ window.HINTS = {
       function drawPicture(missed) {
         QUESTIONS.forEach((_, i) => Art.show(root, `confirm/lamp-${i + 1}`, i < step));
         Art.show(root, 'confirm/eyes-shut', missed);
-        picture.setAttribute('aria-label', `문 옆의 등 ${QUESTIONS.length}개 중 ${step}개가 켜져 있습니다.`);
+        Lang.label(picture, WORDS.lamps, step, QUESTIONS.length);
         picture.classList.remove('is-refused');
         if (!missed) return;
         void picture.offsetWidth; // restarts the animation
@@ -1267,15 +1475,17 @@ window.HINTS = {
       }
 
       // where is only given after a miss.
-      function draw(where = '') {
+      function draw(...where) {
         const { ask, plain } = QUESTIONS[step];
         const stuck = misses[step] >= STUCK;
-        find('.where').textContent = where || `${step + 1}번 질문`;
-        find('.where').classList.toggle('is-back', where !== '');
-        find('.ask').textContent = ask;
+        const missed = where.length > 0;
+        if (missed) Lang.text(find('.where'), ...where);
+        else Lang.text(find('.where'), WORDS.where, step + 1);
+        find('.where').classList.toggle('is-back', missed);
+        Lang.text(find('.ask'), ask);
         find('.plain').hidden = !stuck;
-        find('.plain').textContent = stuck ? `쉽게 말하면 이렇습니다. ${plain}` : '';
-        drawPicture(where !== '');
+        Lang.text(find('.plain'), stuck ? WORDS.plainly : null, plain);
+        drawPicture(missed);
       }
 
       function answer(yes) {
@@ -1289,11 +1499,11 @@ window.HINTS = {
         }
         misses[step] += 1;
         // The first question has nothing before it, so the count is what changes there.
-        const where = step > 0
-          ? `남겠다는 답이라 ${step}번 질문으로 돌아왔습니다.`
-          : `남겠다는 답이라 1번 질문을 다시 여쭙니다.${misses[0] > 1 ? ` (${misses[0]}번째)` : ''}`;
+        let where = [WORDS.again];
+        if (step > 0) where = [WORDS.back, step];
+        else if (misses[0] > 1) where = [WORDS.againCount, misses[0]];
         step = Math.max(0, step - 1);
-        draw(where);
+        draw(...where);
       }
 
       find('.yes').addEventListener('click', () => answer(true));
@@ -1310,51 +1520,86 @@ window.HINTS = {
 </script>
 <script>
 (function () {
-  // Each answer is [text, follow-up]. An answer without a follow-up moves on to the next step.
+  // Each answer is [words, follow-up]. An answer without a follow-up moves on to the next step.
   const STEPS = [
     {
       percent: 8,
-      ask: '대기실 의자에는 얼마나 앉아 계셨습니까?',
-      answers: [['잠깐 앉았습니다'], ['꽤 오래 앉았습니다'], ['자리가 없어서 서 있었습니다']],
+      ask: { en: 'How long did you sit on the chair in the waiting room?', ko: '대기실 의자에는 얼마나 앉아 계셨습니까?' },
+      answers: [
+        [{ en: 'Not long', ko: '잠깐 앉았습니다' }],
+        [{ en: 'Quite a while', ko: '꽤 오래 앉았습니다' }],
+        [{ en: 'It was taken, so I stood', ko: '자리가 없어서 서 있었습니다' }],
+      ],
     },
     {
       percent: 62,
-      ask: '의자 다리는 몇 개였습니까?',
-      answers: [['네 개'], ['세 개'], ['세어 보지 않았습니다']],
+      ask: { en: 'How many legs did the chair have?', ko: '의자 다리는 몇 개였습니까?' },
+      answers: [
+        [{ en: 'Four', ko: '네 개' }],
+        [{ en: 'Three', ko: '세 개' }],
+        [{ en: 'I did not count', ko: '세어 보지 않았습니다' }],
+      ],
     },
     {
       percent: 99,
-      ask: '의자에 대해 더 하실 말씀이 있습니까?',
+      ask: { en: 'Is there anything else you would like to say about the chair?', ko: '의자에 대해 더 하실 말씀이 있습니까?' },
       answers: [
-        ['조금 높았습니다', { ask: '조금 높았다고 하셔서 여쭙니다. 발은 바닥에 닿았습니까?', answers: ['닿았습니다', '발끝만 닿았습니다'] }],
-        ['없습니다'],
-        ['색이 마음에 들었습니다', { ask: '색이 마음에 들었다고 하셔서 여쭙니다. 무슨 색이었습니까?', answers: ['갈색', '막상 물으시니 모르겠습니다'] }],
+        [{ en: 'It was a little high', ko: '조금 높았습니다' }, {
+          ask: { en: 'You say it was a little high. Did your feet reach the floor?', ko: '조금 높았다고 하셔서 여쭙니다. 발은 바닥에 닿았습니까?' },
+          answers: [{ en: 'They did', ko: '닿았습니다' }, { en: 'Only my toes', ko: '발끝만 닿았습니다' }],
+        }],
+        [{ en: 'No', ko: '없습니다' }],
+        [{ en: 'I liked the color', ko: '색이 마음에 들었습니다' }, {
+          ask: { en: 'You say you liked the color. What color was it?', ko: '색이 마음에 들었다고 하셔서 여쭙니다. 무슨 색이었습니까?' },
+          answers: [{ en: 'Brown', ko: '갈색' }, { en: 'Now that you ask, I have no idea', ko: '막상 물으시니 모르겠습니다' }],
+        }],
       ],
     },
     {
       percent: 57,
-      ask: '다음 설문은 언제 보내 드릴까요? 그때가 되면 바로 이어서 여쭙겠습니다.',
+      ask: { en: 'When should we send the next survey? We will pick up right where we left off.', ko: '다음 설문은 언제 보내 드릴까요? 그때가 되면 바로 이어서 여쭙겠습니다.' },
       answers: [
-        ['조금 뒤에', { ask: '조금 뒤가 되었습니다. 그동안 의자 생각을 하셨습니까?', answers: ['했습니다', '하지 않았습니다'] }],
-        ['다음 주에', { ask: '저희 달력은 빨라서 벌써 다음 주입니다. 의자는 잘 지냅니까?', answers: ['잘 지냅니다', '소식을 못 들었습니다'] }],
-        ['보내지 않으셔도 됩니다'],
+        [{ en: 'In a little while', ko: '조금 뒤에' }, {
+          ask: { en: 'A little while has passed. Did you think about the chair?', ko: '조금 뒤가 되었습니다. 그동안 의자 생각을 하셨습니까?' },
+          answers: [{ en: 'I did', ko: '했습니다' }, { en: 'I did not', ko: '하지 않았습니다' }],
+        }],
+        [{ en: 'Next week', ko: '다음 주에' }, {
+          ask: { en: 'Our calendar runs fast, so it is next week already. How is the chair?', ko: '저희 달력은 빨라서 벌써 다음 주입니다. 의자는 잘 지냅니까?' },
+          answers: [{ en: 'It is well', ko: '잘 지냅니다' }, { en: 'We lost touch', ko: '소식을 못 들었습니다' }],
+        }],
+        [{ en: 'No need to send it', ko: '보내지 않으셔도 됩니다' }],
       ],
     },
     {
       percent: 21,
-      ask: '아직 여쭙지 않은 질문이 412개 있습니다. 어떻게 할까요?',
+      ask: { en: 'There are 412 questions we have not asked yet. What shall we do with them?', ko: '아직 여쭙지 않은 질문이 412개 있습니다. 어떻게 할까요?' },
       answers: [
-        ['빨리 끝나게 한꺼번에 받기', { ask: '한꺼번에 여쭙니다. 의자와 책상과 창문과 화분은 모두 안녕했습니까?', answers: ['모두 안녕했습니다', '화분은 잘 모르겠습니다'] }],
-        ['질문지를 버리기'],
-        ['하나씩 천천히 받기', { ask: '천천히 여쭙니다. 의자에, 팔걸이가, 있었습니까?', answers: ['있었습니다', '한쪽만 있었습니다'] }],
+        [{ en: 'Ask them all at once to save time', ko: '빨리 끝나게 한꺼번에 받기' }, {
+          ask: { en: 'All at once, then. Were the chair and the desk and the window and the plant all well?', ko: '한꺼번에 여쭙니다. 의자와 책상과 창문과 화분은 모두 안녕했습니까?' },
+          answers: [{ en: 'All well', ko: '모두 안녕했습니다' }, { en: 'I cannot speak for the plant', ko: '화분은 잘 모르겠습니다' }],
+        }],
+        [{ en: 'Throw them away', ko: '질문지를 버리기' }],
+        [{ en: 'Ask them slowly, one by one', ko: '하나씩 천천히 받기' }, {
+          ask: { en: 'Slowly, then. Did, the chair, have, armrests?', ko: '천천히 여쭙니다. 의자에, 팔걸이가, 있었습니까?' },
+          answers: [{ en: 'It did', ko: '있었습니다' }, { en: 'On one side', ko: '한쪽만 있었습니다' }],
+        }],
       ],
     },
     {
       percent: 2,
-      ask: '더 여쭐 것이 없습니다. 수고하셨습니다.',
-      answers: [['설문지 내고 나가기']],
+      ask: { en: 'We have nothing left to ask. Thank you for your time.', ko: '더 여쭐 것이 없습니다. 수고하셨습니다.' },
+      answers: [[{ en: 'Hand it in and leave', ko: '설문지 내고 나가기' }]],
     },
   ];
+  const WORDS = {
+    goal: { en: 'Finish the survey and you are out.', ko: '설문을 끝내면 나갑니다.' },
+    progress: { en: 'Progress', ko: '진행률' },
+    added: { en: (n) => `Questions +${n}`, ko: (n) => `질문 +${n}` },
+    notice: { en: 'Your answers are where the questions come from.', ko: '질문은 답에서 나옵니다.' },
+    pile: { en: (n) => `The question sheets on the desk are piled ${n} high.`, ko: (n) => `책상에 질문지가 ${n}단으로 쌓여 있습니다.` },
+    noPile: { en: 'No more question sheets are piled on the desk.', ko: '책상에 더 쌓인 질문지가 없습니다.' },
+    steps: STEPS,
+  };
   // Coming back to the same question creeps closer to 100 and never arrives.
   const ALMOST = [99.5, 99.9, 99.99, 99.999];
   const PATIENCE = 5;
@@ -1372,24 +1617,29 @@ window.HINTS = {
 
   Escape.addRoom({
     id: 'progress',
-    title: '1분이면 되는 설문',
-    maker: '시장조사',
+    title: { en: 'A one-minute survey', ko: '1분이면 되는 설문' },
+    maker: { en: 'Market Research', ko: '시장조사' },
     art: true,
-    why: '진행률은 남은 질문과 상관없이 움직였고, 질문은 답에서 이야깃거리가 나올 때마다 늘었습니다. 진행률이 남은 양과 다르면 계속할지 그만둘지 정할 수 없습니다.',
+    why: {
+      en: 'The progress bar had nothing to do with the questions left, and every answer worth asking about added another. When a bar does not show what is left, you cannot decide whether to go on or give up.',
+      ko: '진행률은 남은 질문과 상관없이 움직였고, 질문은 답에서 이야깃거리가 나올 때마다 늘었습니다. 진행률이 남은 양과 다르면 계속할지 그만둘지 정할 수 없습니다.',
+    },
+    words: WORDS,
 
     mount(root, api) {
       const stacks = [1, 2, 3, 4, 5].map((n) => `progress/stack-${n}`);
       root.innerHTML = `
         <style>${CSS}</style>
-        <p class="goal">설문을 끝내면 나갑니다.</p>
+        <p class="goal" data-text="goal"></p>
         <div class="picture" role="img">${Art.scene('progress', stacks.map((name) => Art.sprite(name)).join('') + Art.sprite('progress/eyes-side'))}</div>
         <div class="panel">
-          <p class="meter-top"><span>진행률</span><strong class="percent"></strong></p>
-          <div class="meter" role="progressbar" aria-label="진행률" aria-valuemin="0" aria-valuemax="100"><div class="meter-fill"></div></div>
+          <p class="meter-top"><span data-text="progress"></span><strong class="percent"></strong></p>
+          <div class="meter" role="progressbar" data-label="progress" aria-valuemin="0" aria-valuemax="100"><div class="meter-fill"></div></div>
           <p class="question" tabindex="-1"></p>
           <div class="answers stack"></div>
           <p class="notice small" aria-live="polite"></p>
         </div>`;
+      Lang.fill(root, WORDS);
       const question = root.querySelector('.question');
       const answers = root.querySelector('.answers');
       let step = 0;
@@ -1402,23 +1652,25 @@ window.HINTS = {
         const height = step === STEPS.length - 1 ? 0 : Math.min(detours, stacks.length);
         stacks.forEach((name, i) => Art.show(root, name, i + 1 === height));
         Art.show(root, 'progress/eyes-side', asking);
-        root.querySelector('.picture').setAttribute('aria-label', height ? `책상에 질문지가 ${height}단으로 쌓여 있습니다.` : '책상에 더 쌓인 질문지가 없습니다.');
+        Lang.label(root.querySelector('.picture'), height ? WORDS.pile : WORDS.noPile, height);
       }
 
       function show(percent, ask, choices) {
         root.querySelector('.percent').textContent = `${percent}%`;
         root.querySelector('.meter').setAttribute('aria-valuenow', percent);
         root.querySelector('.meter-fill').style.width = `${percent}%`;
-        question.textContent = ask;
-        answers.replaceChildren(...choices.map(([text, pick, added]) => {
+        Lang.text(question, ask);
+        answers.replaceChildren(...choices.map(([words, pick, added]) => {
           const button = document.createElement('button');
           button.type = 'button';
           button.className = 'btn';
-          button.textContent = text;
+          const text = document.createElement('span');
+          Lang.text(text, words);
+          button.append(text);
           if (added) {
             const more = document.createElement('span');
             more.className = 'more';
-            more.textContent = `질문 +${added}`;
+            Lang.text(more, WORDS.added, added);
             button.classList.add('is-used');
             button.append(' ', more);
           }
@@ -1437,7 +1689,7 @@ window.HINTS = {
         show(
           returns ? ALMOST[Math.min(returns, ALMOST.length) - 1] : percent,
           ask,
-          list.map(([text, more]) => [text, () => (more ? detour(text, more) : advance()), used[text]]),
+          list.map(([words, more], i) => [words, () => (more ? detour(i, more) : advance()), used[i]]),
         );
       }
 
@@ -1453,11 +1705,11 @@ window.HINTS = {
         detours += 1;
         used[from] = (used[from] ?? 0) + 1;
         drawDesk(true);
-        show(86, ask, list.map((text) => [text, () => {
+        show(86, ask, list.map((words) => [words, () => {
           returns += 1;
           showStep();
         }]));
-        if (detours === PATIENCE) root.querySelector('.notice').textContent = '질문은 답에서 나옵니다.';
+        if (detours === PATIENCE) Lang.text(root.querySelector('.notice'), WORDS.notice);
       }
 
       showStep();
@@ -1465,8 +1717,7 @@ window.HINTS = {
 
     async solve(root) {
       for (const { answers } of STEPS) {
-        const [text] = answers.find(([, more]) => !more);
-        [...root.querySelectorAll('.answers .btn')].find((button) => button.textContent === text).click();
+        root.querySelectorAll('.answers .btn')[answers.findIndex(([, more]) => !more)].click();
         await new Promise((resolve) => setTimeout(resolve, 60));
       }
     },
@@ -1477,38 +1728,64 @@ window.HINTS = {
 (function () {
   const THINGS = [
     {
-      id: 'hall', name: '복도 등', on: true,
-      seen: { true: '문 밑 틈으로 빛이 새어 들어옵니다.', false: '문 밑 틈이 캄캄합니다.' },
-      look: (on) => (on ? '손잡이는 왼쪽, 보이는 글자는 끔' : '손잡이는 오른쪽, 보이는 글자는 켬'),
-      clue: '문 밑으로 빛이 새고 있습니다. 복도가 아직 환한가 봅니다.',
+      id: 'hall', on: true, name: { en: 'Hall light', ko: '복도 등' },
+      seen: {
+        true: { en: 'Light comes in under the door.', ko: '문 밑 틈으로 빛이 새어 들어옵니다.' },
+        false: { en: 'It is pitch dark under the door.', ko: '문 밑 틈이 캄캄합니다.' },
+      },
+      look: {
+        true: { en: 'the knob is on the left and the word showing is OFF', ko: '손잡이는 왼쪽, 보이는 글자는 끔' },
+        false: { en: 'the knob is on the right and the word showing is ON', ko: '손잡이는 오른쪽, 보이는 글자는 켬' },
+      },
+      clue: { en: 'Light is coming in under the door. The hall must still be lit.', ko: '문 밑으로 빛이 새고 있습니다. 복도가 아직 환한가 봅니다.' },
     },
     {
-      id: 'fan', name: '환풍기', on: false,
-      seen: { true: '벽에 달린 종이 끈이 옆으로 날립니다.', false: '벽에 달린 종이 끈이 축 늘어져 있습니다.' },
-      look: (on) => (on ? '켜짐' : '꺼짐'),
-      clue: '벽에 달린 종이 끈이 날리고 있습니다. 어디선가 바람이 나옵니다.',
+      id: 'fan', on: false, name: { en: 'Air vent', ko: '환풍기' },
+      seen: {
+        true: { en: 'The paper ribbons on the wall blow sideways.', ko: '벽에 달린 종이 끈이 옆으로 날립니다.' },
+        false: { en: 'The paper ribbons on the wall hang limp.', ko: '벽에 달린 종이 끈이 축 늘어져 있습니다.' },
+      },
+      look: { true: { en: 'ON', ko: '켜짐' }, false: { en: 'OFF', ko: '꺼짐' } },
+      clue: { en: 'The paper ribbons on the wall are flying. There is a draft from somewhere.', ko: '벽에 달린 종이 끈이 날리고 있습니다. 어디선가 바람이 나옵니다.' },
     },
     {
-      id: 'floor', name: '바닥 난방', on: true,
-      seen: { true: '고양이가 바닥에 길게 뻗어 있습니다.', false: '고양이가 몸을 동그랗게 말고 있습니다.' },
-      look: (on) => (on ? '켬은 흰색, 끔은 검은색' : '켬은 검은색, 끔은 흰색'),
-      clue: '고양이가 길게 뻗어 있습니다. 바닥이 아직 따뜻한가 봅니다.',
+      id: 'floor', on: true, name: { en: 'Floor heating', ko: '바닥 난방' },
+      seen: {
+        true: { en: 'The cat is stretched out long on the floor.', ko: '고양이가 바닥에 길게 뻗어 있습니다.' },
+        false: { en: 'The cat is curled up in a ball.', ko: '고양이가 몸을 동그랗게 말고 있습니다.' },
+      },
+      look: {
+        true: { en: 'ON is white and OFF is black', ko: '켬은 흰색, 끔은 검은색' },
+        false: { en: 'ON is black and OFF is white', ko: '켬은 검은색, 끔은 흰색' },
+      },
+      clue: { en: 'The cat is stretched out long. The floor must still be warm.', ko: '고양이가 길게 뻗어 있습니다. 바닥이 아직 따뜻한가 봅니다.' },
     },
     {
-      id: 'speaker', name: '옆방 스피커', on: false,
-      seen: { true: '컵 속의 물이 출렁입니다.', false: '컵 속의 물이 잔잔합니다.' },
-      look: (on) => (on ? '빈칸' : '가위표'),
-      clue: '컵 속의 물이 출렁입니다. 옆방이 아직 시끄러운가 봅니다.',
+      id: 'speaker', on: false, name: { en: 'Speaker next door', ko: '옆방 스피커' },
+      seen: {
+        true: { en: 'The water in the glass is shaking.', ko: '컵 속의 물이 출렁입니다.' },
+        false: { en: 'The water in the glass is still.', ko: '컵 속의 물이 잔잔합니다.' },
+      },
+      look: { true: { en: 'an empty box', ko: '빈칸' }, false: { en: 'a box with a cross', ko: '가위표' } },
+      clue: { en: 'The water in the glass is shaking. It must still be loud next door.', ko: '컵 속의 물이 출렁입니다. 옆방이 아직 시끄러운가 봅니다.' },
     },
   ];
-  const GOAL = '네 가지를 모두 끄고 문을 여세요.';
-  const REFUSAL = '아직 켜진 것이 있어 문이 열리지 않습니다.';
+  const WORDS = {
+    goal: { en: 'Turn all four things off and open the door.', ko: '네 가지를 모두 끄고 문을 여세요.' },
+    refusal: { en: 'Something is still on, so the door stays shut.', ko: '아직 켜진 것이 있어 문이 열리지 않습니다.' },
+    leave: { en: 'Open the door', ko: '문 열기' },
+    on: { en: 'ON', ko: '켬' },
+    off: { en: 'OFF', ko: '끔' },
+    plate: { en: (name, look) => `${name} switch, ${look}`, ko: (name, look) => `${name} 스위치, ${look}` },
+    seen: { en: (...all) => all.join(' '), ko: (...all) => all.join(' ') },
+    things: THINGS,
+  };
   const PATIENCE = 4; // refusals before the door says what it noticed
 
   const FACES = {
-    hall: '<span class="slide"><span>켬</span><span>끔</span><i></i></span>',
+    hall: '<span class="slide"><span data-text="on"></span><span data-text="off"></span><i></i></span>',
     fan: '<span class="word"></span>',
-    floor: '<span class="pair"><span>켬</span><span>끔</span></span>',
+    floor: '<span class="pair"><span data-text="on"></span><span data-text="off"></span></span>',
     speaker: '<span class="box"><svg viewBox="0 0 10 10" shape-rendering="crispEdges"><path d="M1 1h2v1h1v1h2V2h1V1h2v2H8v1H7v2h1v1h1v2H7V8H6V7H4v1H3v1H1V7h1V6h1V4H2V3H1z"/></svg></span>',
   };
 
@@ -1546,25 +1823,30 @@ window.HINTS = {
 
   Escape.addRoom({
     id: 'switch',
-    title: '다 끄고 나가세요',
-    maker: '화면설계',
+    title: { en: 'Turn everything off when you leave', ko: '다 끄고 나가세요' },
+    maker: { en: 'Screen Design', ko: '화면설계' },
     art: true,
-    why: '스위치의 글자와 모양은 믿을 수 없었고, 진짜 상태는 그림에 있었습니다. "켜짐"이라고만 적힌 버튼은 지금 켜져 있다는 말인지, 누르면 켜진다는 말인지 알 수 없습니다.',
+    why: {
+      en: 'You could not trust the words and shapes on the switches. The picture showed what was really on. A button that only says "ON" might mean that it is on now, or that pressing it turns it on.',
+      ko: '스위치의 글자와 모양은 믿을 수 없었고, 진짜 상태는 그림에 있었습니다. "켜짐"이라고만 적힌 버튼은 지금 켜져 있다는 말인지, 누르면 켜진다는 말인지 알 수 없습니다.',
+    },
+    words: WORDS,
 
     mount(root, api) {
       const pictures = THINGS.map(({ id, on }) => Art.sprite(`switch/${id}`, on)).join('')
         + THINGS.map(({ id }) => Art.sprite(`switch/look-${id}`)).join('');
       root.innerHTML = `
         <style>${CSS}</style>
-        <p class="goal" aria-live="polite">${GOAL}</p>
+        <p class="goal" aria-live="polite" data-text="goal"></p>
         <div class="picture" role="img">${Art.scene('switch', pictures)}</div>
         <p class="spoken" aria-live="polite"></p>
         <div class="panel">
-          <div class="plates">${THINGS.map(({ id, name }) => `
-            <button type="button" class="btn plate" data-id="${id}"><span>${name}</span><span class="face">${FACES[id]}</span></button>`).join('')}
+          <div class="plates">${THINGS.map(({ id }, i) => `
+            <button type="button" class="btn plate" data-id="${id}"><span data-text="things.${i}.name"></span><span class="face">${FACES[id]}</span></button>`).join('')}
           </div>
-          <button type="button" class="btn btn-strong leave">문 열기</button>
+          <button type="button" class="btn btn-strong leave" data-text="leave"></button>
         </div>`;
+      Lang.fill(root, WORDS);
       const goal = root.querySelector('.goal');
       const picture = root.querySelector('.picture');
       const spoken = root.querySelector('.spoken');
@@ -1577,10 +1859,10 @@ window.HINTS = {
           const plate = root.querySelector(`[data-id="${thing.id}"]`);
           Art.show(root, `switch/${thing.id}`, on);
           plate.classList.toggle('is-flipped', on !== thing.on);
-          plate.setAttribute('aria-label', `${thing.name} 스위치, ${thing.look(on)}`);
+          Lang.label(plate, WORDS.plate, thing.name, thing.look[on]);
         }
-        root.querySelector('.word').textContent = state.fan ? '켜짐' : '꺼짐';
-        picture.setAttribute('aria-label', THINGS.map(({ id, seen }) => seen[state[id]]).join(' '));
+        Lang.text(root.querySelector('.word'), THINGS.find(({ id }) => id === 'fan').look[state.fan]);
+        Lang.label(picture, WORDS.seen, ...THINGS.map(({ id, seen }) => seen[state[id]]));
       }
 
       // Rings one thing that is still on and rattles the room; the ring stays until a switch moves.
@@ -1598,8 +1880,8 @@ window.HINTS = {
           state[thing.id] = !state[thing.id];
           draw();
           look(null);
-          goal.textContent = GOAL;
-          spoken.textContent = thing.seen[state[thing.id]];
+          Lang.text(goal, WORDS.goal);
+          Lang.text(spoken, thing.seen[state[thing.id]]);
         });
       }
       root.querySelector('.leave').addEventListener('click', () => {
@@ -1608,8 +1890,8 @@ window.HINTS = {
         const thing = left[refused % left.length];
         refused += 1;
         look(thing.id);
-        goal.textContent = refused > PATIENCE ? thing.clue : REFUSAL;
-        spoken.textContent = refused > PATIENCE ? '' : thing.seen.true;
+        Lang.text(goal, refused > PATIENCE ? thing.clue : WORDS.refusal);
+        Lang.text(spoken, refused > PATIENCE ? null : thing.seen.true);
       });
       draw();
     },
@@ -1626,26 +1908,44 @@ window.HINTS = {
 <script>
 (function () {
   const ITEMS = [
-    { id: 'umbrella', name: '우산', weight: 3 },
-    { id: 'plant', name: '화분', weight: 9 },
-    { id: 'cat', name: '고양이', weight: 15 },
-    { id: 'glove', name: '장갑', weight: 1 },
-    { id: 'books', name: '책 더미', weight: 7 },
-    { id: 'radio', name: '라디오', weight: 8 },
-    { id: 'kettle', name: '주전자', weight: 6 },
+    { id: 'umbrella', name: { en: 'Umbrella', ko: '우산' }, weight: 3 },
+    { id: 'plant', name: { en: 'Plant', ko: '화분' }, weight: 9 },
+    { id: 'cat', name: { en: 'Cat', ko: '고양이' }, weight: 15 },
+    { id: 'glove', name: { en: 'Glove', ko: '장갑' }, weight: 1 },
+    { id: 'books', name: { en: 'Books', ko: '책 더미' }, weight: 7 },
+    { id: 'radio', name: { en: 'Radio', ko: '라디오' }, weight: 8 },
+    { id: 'kettle', name: { en: 'Kettle', ko: '주전자' }, weight: 6 },
   ];
 
   const sum = (picked) => picked.reduce((total, item) => total + item.weight, 0);
 
   // Each rule stays unknown until a paper breaks it. look is the part that shows what went wrong.
   const RULES = [
-    { text: '무게는 20 이상', ok: (picked) => sum(picked) >= 20, look: '.weight', no: '너무 가볍습니다.' },
-    { text: '짐은 세 개까지', ok: (picked) => picked.length <= 3, look: '.ring', no: '짐이 너무 많습니다.' },
-    { text: '무게는 홀수', ok: (picked) => sum(picked) % 2 === 1, look: '.weight', no: '짝수는 안 받습니다.' },
-    { text: '고양이는 두고 가기', ok: (picked) => !picked.some((item) => item.id === 'cat'), look: '.load [data-art="form/cat"]',
-      no: '고양이는 직원입니다.' },
+    { text: { en: 'Weight of 20 or more', ko: '무게는 20 이상' }, ok: (picked) => sum(picked) >= 20, look: '.weight', no: { en: 'Too light.', ko: '너무 가볍습니다.' } },
+    { text: { en: 'Three pieces at most', ko: '짐은 세 개까지' }, ok: (picked) => picked.length <= 3, look: '.ring', no: { en: 'Too much luggage.', ko: '짐이 너무 많습니다.' } },
+    { text: { en: 'Weight must be odd', ko: '무게는 홀수' }, ok: (picked) => sum(picked) % 2 === 1, look: '.weight', no: { en: 'We do not take even numbers.', ko: '짝수는 안 받습니다.' } },
+    { text: { en: 'The cat stays here', ko: '고양이는 두고 가기' }, ok: (picked) => !picked.some((item) => item.id === 'cat'), look: '.load [data-art="form/cat"]',
+      no: { en: 'The cat works here.', ko: '고양이는 직원입니다.' } },
   ];
   const PATIENCE = 5;
+  const WORDS = {
+    goal: { en: 'Fill in the weight of the luggage you are taking and hand in the form.', ko: '가져갈 짐의 무게를 채워 서류를 내면 나갑니다.' },
+    shelf: { en: 'Luggage in storage', ko: '보관 중인 짐' },
+    unknown: { en: 'Wt. ?', ko: '무게 ?' },
+    tag: { en: (weight) => `Wt. ${weight}`, ko: (weight) => `무게 ${weight}` },
+    weight: { en: 'Luggage weight', ko: '짐 무게' },
+    send: { en: 'Hand it in', ko: '서류 내기' },
+    rules: { en: 'Rules so far', ko: '지금까지 나온 조건' },
+    caught: { en: ' (this one)', ko: ' (걸림)' },
+    scale: { en: (weight) => `Scale ${weight}`, ko: (weight) => `저울 ${weight}` },
+    noTyping: { en: 'This box reads the scale, not your typing.', ko: '글자 말고 저울만 읽습니다.' },
+    returned: { en: (n, no) => `Rejection ${n}. ${no}`, ko: (n, no) => `${n}번째 반려. ${no}` },
+    aside: { en: 'The clerk has written down every weight for you. The three heaviest add up to an even number.', ko: '직원이 무게를 다 적어 주었습니다. 가장 무거운 세 개를 더하면 짝수입니다.' },
+    spoken: { en: (n, no, rule) => `Rejection ${n}. ${no} Rule: ${rule}.`, ko: (n, no, rule) => `${n}번째 반려. ${no} 조건: ${rule}.` },
+    spokenAside: { en: (n, no, rule, aside) => `Rejection ${n}. ${no} Rule: ${rule}. ${aside}`, ko: (n, no, rule, aside) => `${n}번째 반려. ${no} 조건: ${rule}. ${aside}` },
+    items: ITEMS,
+    checks: RULES,
+  };
   const DIALS = [1, 2, 3, 4];
 
   // The plate is 92 cells wide and a piece 30, so more than three have to overlap.
@@ -1671,7 +1971,7 @@ window.HINTS = {
     .room-form .note { grid-column: 1 / -1; min-height: 1.4em; }
     .room-form .rules { margin: 6px 0; padding-left: 22px; }
     .room-form .rules .is-look { color: var(--warn); }
-    .room-form .rules .is-look::after { content: " (걸림)"; }
+    .room-form .rules li:not(.is-look) .caught { display: none; }
     .room-form .weight.is-look { border-color: #ffe07a; box-shadow: 0 0 0 3px #ffe07a; }
     .room-form .ring.is-look, .room-form .load .is-look { box-shadow: 0 0 0 3px #0a0c1a, 0 0 0 9px #ffe07a, 0 0 0 12px #0a0c1a; }
     .room-form .is-look { animation: room-form-shake 0.35s steps(6); }
@@ -1689,36 +1989,41 @@ window.HINTS = {
 
   Escape.addRoom({
     id: 'form',
-    title: '짐 찾아가는 서류',
-    maker: '클로로',
+    title: { en: 'Luggage claim form', ko: '짐 찾아가는 서류' },
+    maker: { en: 'Chloro', ko: '클로로' },
     art: true,
-    why: '입력칸은 글자를 받지 않았고, 조건은 틀려야만 하나씩 나왔습니다. 비밀번호 규칙을 틀릴 때마다 하나씩 알려 주는 가입 화면이 이렇습니다.',
+    why: {
+      en: 'The box took no typing, and the rules came out one at a time, only after you broke them. Sign-up pages do the same when they reveal their password rules one failed try at a time.',
+      ko: '입력칸은 글자를 받지 않았고, 조건은 틀려야만 하나씩 나왔습니다. 비밀번호 규칙을 틀릴 때마다 하나씩 알려 주는 가입 화면이 이렇습니다.',
+    },
+    words: WORDS,
 
     mount(root, api) {
       root.innerHTML = `
         <style>${CSS}</style>
-        <p class="goal">가져갈 짐의 무게를 채워 서류를 내면 나갑니다.</p>
+        <p class="goal" data-text="goal"></p>
         ${Art.scene('form', DIALS.map((n) => Art.sprite(`form/dial-${n}`)).join('') + Art.sprite('form/eyes-down')
           + `<div class="at load" ${Art.spot('form/plate')}></div><div class="at ring"></div>`)}
         <p class="spoken" aria-live="polite"></p>
-        <div class="over shelf" role="group" aria-label="보관 중인 짐">
-          ${ITEMS.map((item) => `
+        <div class="over shelf" role="group" data-label="shelf">
+          ${ITEMS.map((item, i) => `
             <button type="button" class="item" data-id="${item.id}" aria-pressed="false">
-              ${Art.pic(`form/${item.id}`)}<span>${item.name}</span><span class="price-tag">무게 ?</span>
+              ${Art.pic(`form/${item.id}`)}<span data-text="items.${i}.name"></span><span class="price-tag" data-text="unknown"></span>
             </button>`).join('')}
         </div>
         <div class="panel">
           <div class="desk">
-            <label class="field">짐 무게<input class="input weight" value="0" readonly autocomplete="off"></label>
-            <button type="button" class="btn btn-strong send">서류 내기</button>
+            <label class="field"><span data-text="weight"></span><input class="input weight" value="0" readonly autocomplete="off"></label>
+            <button type="button" class="btn btn-strong send" data-text="send"></button>
             <p class="note"></p>
           </div>
         </div>
         <div class="panel is-paper paper" hidden>
           <p class="answer"></p>
-          <ul class="rules" aria-label="지금까지 나온 조건"></ul>
+          <ul class="rules" data-label="rules"></ul>
           <p class="aside"></p>
         </div>`;
+      Lang.fill(root, WORDS);
       const weight = root.querySelector('.weight');
       const load = root.querySelector('.load');
       const note = root.querySelector('.note');
@@ -1729,7 +2034,7 @@ window.HINTS = {
       let picked = [];
       let returned = 0;
 
-      const writeTag = (i) => { buttons[i].querySelector('.price-tag').textContent = `무게 ${ITEMS[i].weight}`; };
+      const writeTag = (i) => Lang.text(buttons[i].querySelector('.price-tag'), WORDS.tag, ITEMS[i].weight);
 
       // Marks stay until the next change, so they also work without motion.
       const lookAt = (...parts) => {
@@ -1751,8 +2056,8 @@ window.HINTS = {
         if (on) load.lastElementChild.classList.add('is-new');
         const dial = Math.min(DIALS.length, Math.ceil((sum(picked) + 1) / 10));
         DIALS.forEach((n) => Art.show(root, `form/dial-${n}`, picked.length > 0 && n === dial));
-        note.textContent = '';
-        spoken.textContent = `저울 ${sum(picked)}`;
+        Lang.text(note, null);
+        Lang.text(spoken, WORDS.scale, sum(picked));
         lookAt();
       }
       buttons.forEach((button, i) => button.addEventListener('click', () => toggle(i)));
@@ -1763,8 +2068,8 @@ window.HINTS = {
       });
 
       const refuse = () => {
-        note.textContent = '글자 말고 저울만 읽습니다.';
-        spoken.textContent = note.textContent;
+        Lang.text(note, WORDS.noTyping);
+        Lang.text(spoken, WORDS.noTyping);
         lookAt(root.querySelector('.ring'));
       };
       weight.addEventListener('click', refuse);
@@ -1782,22 +2087,24 @@ window.HINTS = {
             return;
           }
           entry = { rule, line: document.createElement('li') };
-          entry.line.textContent = rule.text;
+          entry.line.innerHTML = '<span></span><span class="caught"></span>';
+          Lang.text(entry.line.firstChild, rule.text);
+          Lang.text(entry.line.lastChild, WORDS.caught);
           root.querySelector('.rules').append(entry.line);
           known.push(entry);
         }
         returned += 1;
         paper.hidden = false;
-        note.textContent = '';
+        Lang.text(note, null);
         const answer = root.querySelector('.answer');
         const aside = root.querySelector('.aside');
-        answer.textContent = `${returned}번째 반려. ${entry.rule.no}`;
+        Lang.text(answer, WORDS.returned, returned, entry.rule.no);
         lookAt(entry.line, root.querySelector(entry.rule.look));
         if (returned === PATIENCE) {
           buttons.forEach((button, i) => writeTag(i));
-          aside.textContent = '직원이 무게를 다 적어 주었습니다. 가장 무거운 세 개를 더하면 짝수입니다.';
+          Lang.text(aside, WORDS.aside);
         }
-        spoken.textContent = `${answer.textContent} 조건: ${entry.rule.text}. ${returned === PATIENCE ? aside.textContent : ''}`;
+        Lang.text(spoken, returned === PATIENCE ? WORDS.spokenAside : WORDS.spoken, returned, entry.rule.no, entry.rule.text, WORDS.aside);
       });
     },
 

@@ -1,16 +1,25 @@
 (function () {
   // Listed in screen order. Turning an item off turns `wakes` back on.
   const ITEMS = [
-    { id: 'first', name: '첫 빵 알림', wakes: 'vote',
-      note: '끄면 남은 빵이 \'빵 이름 투표\'를 다시 켭니다.' },
-    { id: 'sale', name: '마감 할인 소식' },
-    { id: 'boss', name: '사장님 안부 문자', wakes: 'first',
-      note: '끄면 일찍 나온 사장님이 \'첫 빵 알림\'을 다시 켭니다.' },
-    { id: 'vote', name: '빵 이름 투표', wakes: 'sale',
-      note: '끄면 이름 없는 빵이 \'마감 할인 소식\'을 다시 켭니다.' },
-    { id: 'cat', name: '가게 고양이 출근 보고', wakes: 'boss',
-      note: '끄면 서운한 사장님이 \'사장님 안부 문자\'를 다시 켭니다.' },
+    { id: 'first', name: { en: 'First loaf alert', ko: '첫 빵 알림' }, wakes: 'vote',
+      note: { en: 'Turn it off and the unsold loaves turn "Name that bun" back on.', ko: '끄면 남은 빵이 \'빵 이름 투표\'를 다시 켭니다.' } },
+    { id: 'sale', name: { en: 'Closing time deals', ko: '마감 할인 소식' } },
+    { id: 'boss', name: { en: 'Regards from the owner', ko: '사장님 안부 문자' }, wakes: 'first',
+      note: { en: 'Turn it off and the owner comes in early and turns "First loaf alert" back on.', ko: '끄면 일찍 나온 사장님이 \'첫 빵 알림\'을 다시 켭니다.' } },
+    { id: 'vote', name: { en: 'Name that bun', ko: '빵 이름 투표' }, wakes: 'sale',
+      note: { en: 'Turn it off and the nameless bun turns "Closing time deals" back on.', ko: '끄면 이름 없는 빵이 \'마감 할인 소식\'을 다시 켭니다.' } },
+    { id: 'cat', name: { en: 'Shop cat attendance report', ko: '가게 고양이 출근 보고' }, wakes: 'boss',
+      note: { en: 'Turn it off and the hurt owner turns "Regards from the owner" back on.', ko: '끄면 서운한 사장님이 \'사장님 안부 문자\'를 다시 켭니다.' } },
   ];
+  const WORDS = {
+    goal: { en: 'Turn off all the news from the bakery, then leave.', ko: '빵집 소식을 모두 끄고 나가세요.' },
+    leave: { en: 'Leave like this', ko: '이대로 나가기' },
+    woken: { en: (name) => `Back on: ${name}`, ko: (name) => `다시 켜진 항목: ${name}` },
+    tip: { en: 'First turn off the one that keeps waking it.', ko: '다시 켜는 쪽을 먼저 꺼야 합니다.' },
+    wokenTip: { en: (name, tip) => `Back on: ${name}\n${tip}`, ko: (name, tip) => `다시 켜진 항목: ${name}\n${tip}` },
+    left: { en: (n) => `${n} still on.`, ko: (n) => `아직 ${n}개가 켜져 있습니다.` },
+    items: ITEMS,
+  };
   const PATIENCE = 5;
 
   const CSS = `
@@ -29,36 +38,41 @@
 
   Escape.addRoom({
     id: 'consent',
-    title: '빵은 안 사도 됩니다',
-    maker: '고객개척',
+    title: { en: 'No bread purchase necessary', ko: '빵은 안 사도 됩니다' },
+    maker: { en: 'Customer Outreach', ko: '고객개척' },
     art: true,
-    why: '항목 하나를 끄면 다른 항목이 다시 켜지는 방이었습니다. 실제 화면이 이러면 다 끈 줄 알고 넘어가 원치 않는 광고를 계속 받습니다.',
+    why: {
+      en: 'Turning one thing off here turned another back on. On a real page you would think you were done, and the ads you never wanted would keep coming.',
+      ko: '항목 하나를 끄면 다른 항목이 다시 켜지는 방이었습니다. 실제 화면이 이러면 다 끈 줄 알고 넘어가 원치 않는 광고를 계속 받습니다.',
+    },
+    words: WORDS,
 
     mount(root, api) {
       root.innerHTML = `
         <style>${CSS}</style>
-        <p class="goal">빵집 소식을 모두 끄고 나가세요.</p>
+        <p class="goal" data-text="goal"></p>
         <div aria-hidden="true">${Art.scene('consent', ITEMS.map((item) => Art.sprite(`consent/${item.id}`, true)).join(''))}</div>
         <div class="panel is-paper">
-          <ul class="items">${ITEMS.map((item) => `
+          <ul class="items">${ITEMS.map((item, i) => `
             <li><label class="check">
               <input type="checkbox" data-id="${item.id}" checked>
-              <span><strong>${item.name}</strong>${item.note ? `<span class="small">${item.note}</span>` : ''}</span>
+              <span><strong data-text="items.${i}.name"></strong>${item.note ? `<span class="small" data-text="items.${i}.note"></span>` : ''}</span>
             </label></li>`).join('')}
           </ul>
           <div class="row">
-            <button type="button" class="btn">이대로 나가기</button>
+            <button type="button" class="btn" data-text="leave"></button>
             <p class="status" aria-live="polite"></p>
           </div>
         </div>`;
+      Lang.fill(root, WORDS);
       const status = root.querySelector('.status');
       const box = (id) => root.querySelector(`[data-id="${id}"]`);
       let woken = 0;
 
       // quiet: the picture and the row already show it, so the text is only for screen readers.
-      function tell(text, quiet) {
+      function tell(quiet, ...said) {
         status.classList.toggle('is-quiet', quiet);
-        status.textContent = text;
+        Lang.text(status, ...said);
       }
       // Shows the things that are on, then rings and marks the ones to look at.
       function mark(ids, name) {
@@ -80,16 +94,17 @@
           woken += 1;
         }
         mark(wakes ? [item.wakes] : [], 'is-woken');
-        const extra = woken >= PATIENCE ? '다시 켜는 쪽을 먼저 꺼야 합니다.' : '';
-        const news = wakes ? `다시 켜진 항목: ${ITEMS.find((i) => i.id === item.wakes).name}` : '';
-        tell([news, extra].filter(Boolean).join('\n'), !extra);
+        const tip = woken >= PATIENCE;
+        const news = wakes && ITEMS.find((i) => i.id === item.wakes).name;
+        if (news) tell(!tip, tip ? WORDS.wokenTip : WORDS.woken, news, WORDS.tip);
+        else tell(!tip, tip ? WORDS.tip : null);
       });
 
       root.querySelector('.btn').addEventListener('click', () => {
         const left = ITEMS.filter((i) => box(i.id).checked).map((i) => i.id);
         if (left.length === 0) return api.clear();
         mark(left, 'is-left');
-        tell(`아직 ${left.length}개가 켜져 있습니다.`, false);
+        tell(false, WORDS.left, left.length);
       });
     },
 

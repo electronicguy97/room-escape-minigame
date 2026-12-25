@@ -1,18 +1,31 @@
 (function () {
   // [label, price, what the shopkeeper says when it is pressed]
   const WARES = [
-    ['나가기', '휘파람 두 번', '견본입니다. 눌리는 느낌만 납니다.'],
-    ['문 열기', '낮잠 10분', '서랍장 문에 다는 버튼입니다.'],
-    ['진짜 나가기', '양말 한 짝', '이름만 진짜 나가기입니다.'],
-    ['확인', '하품 한 번', '확인했습니다. 그게 전부입니다.'],
-    ['출구', '소문 하나', '지하 2층 출구용입니다. 여기는 단층입니다.'],
-    ['닫기', '단추 세 개', '가게 문은 이미 닫혀 있습니다.'],
+    [{ en: 'Leave', ko: '나가기' }, { en: '2 whistles', ko: '휘파람 두 번' },
+      { en: 'A display model. It is a pleasure to press, and that is all.', ko: '견본입니다. 눌리는 느낌만 납니다.' }],
+    [{ en: 'Open door', ko: '문 열기' }, { en: 'one nap', ko: '낮잠 10분' },
+      { en: 'That one goes on cupboard doors.', ko: '서랍장 문에 다는 버튼입니다.' }],
+    [{ en: 'Really leave', ko: '진짜 나가기' }, { en: 'odd sock', ko: '양말 한 짝' },
+      { en: '"Really" is only the brand name.', ko: '이름만 진짜 나가기입니다.' }],
+    [{ en: 'OK', ko: '확인' }, { en: 'one yawn', ko: '하품 한 번' },
+      { en: 'OK. That is the whole product.', ko: '확인했습니다. 그게 전부입니다.' }],
+    [{ en: 'Exit', ko: '출구' }, { en: 'one rumor', ko: '소문 하나' },
+      { en: 'That is for exits two floors down. We have one floor.', ko: '지하 2층 출구용입니다. 여기는 단층입니다.' }],
+    [{ en: 'Close', ko: '닫기' }, { en: '3 buttons', ko: '단추 세 개' },
+      { en: 'The shop door is already closed.', ko: '가게 문은 이미 닫혀 있습니다.' }],
   ];
-  // What the picture shows, for screen readers only.
-  const DOOR = '문은 꿈쩍하지 않고, 문 앞에서 뭔가 들썩입니다.';
-  const TELL = '발밑이 살짝 꺼지더니 문이 딸깍합니다.';
-  const GLANCE = '주인이 바닥을 봅니다.';
-  const NUDGE = '"다들 발로 여시던데요."';
+  const WORDS = {
+    goal: { en: 'Open the shop door and leave.', ko: '가게 문을 열고 나가세요.' },
+    mat: { en: 'Doormat. Step outside', ko: '발판. 안녕히 가세요' },
+    handle: { en: 'Our customers go home with their hands full, so we never put a handle on the door.', ko: '양손 가득 사 가는 분이 많아 문에 손잡이를 달지 않았습니다.' },
+    sample: { en: 'sample', ko: '견본' },
+    nudge: { en: '"Most people open it with a foot."', ko: '"다들 발로 여시던데요."' },
+    // What the picture shows, for screen readers only.
+    door: { en: 'The door does not budge, but something in front of it gives a little jump.', ko: '문은 꿈쩍하지 않고, 문 앞에서 뭔가 들썩입니다.' },
+    tell: { en: 'The floor sinks a little under your foot and the door clicks.', ko: '발밑이 살짝 꺼지더니 문이 딸깍합니다.' },
+    glance: { en: 'The shopkeeper looks at the floor.', ko: '주인이 바닥을 봅니다.' },
+    wares: WARES,
+  };
   const PATIENCE = 5;
   const SHAKE_MS = 400;
   const LEAVE_MS = 350;
@@ -46,26 +59,31 @@
 
   Escape.addRoom({
     id: 'disguise',
-    title: '버튼 파는 가게',
-    maker: '상품기획',
+    title: { en: 'The button shop', ko: '버튼 파는 가게' },
+    maker: { en: 'Product Planning', ko: '상품기획' },
     art: true,
-    why: '버튼처럼 생긴 여섯 개는 모두 파는 물건이었고, 문은 발판이 열었습니다. 누를 수 있는 것이 그렇게 보이지 않으면 실제 화면에서도 하나하나 눌러 보며 찾게 됩니다.',
+    why: {
+      en: 'The six things that looked like buttons were all for sale, and the doormat opened the door. When the thing to press does not look like it, people go around a page pressing everything.',
+      ko: '버튼처럼 생긴 여섯 개는 모두 파는 물건이었고, 문은 발판이 열었습니다. 누를 수 있는 것이 그렇게 보이지 않으면 실제 화면에서도 하나하나 눌러 보며 찾게 됩니다.',
+    },
+    words: WORDS,
 
     mount(root, api) {
       root.innerHTML = `
         <style>${CSS}</style>
-        <p class="goal">가게 문을 열고 나가세요.</p>
-        <ul class="over shelf">${WARES.map(([label, price]) => `
-          <li><button type="button" class="btn">${label}</button><span class="price price-tag">${price}</span></li>`).join('')}
+        <p class="goal" data-text="goal"></p>
+        <ul class="over shelf">${WARES.map((_, i) => `
+          <li><button type="button" class="btn" data-text="wares.${i}.0"></button><span class="price price-tag" data-text="wares.${i}.1"></span></li>`).join('')}
         </ul>
         ${Art.scene('disguise', ['door-shake', 'eyes-down', 'mat-loose', 'mat-press'].map((name) => Art.sprite(`disguise/${name}`)).join('') + `
           <div class="at door-art" ${Art.spot('disguise/door')}></div>
-          <button type="button" class="at mat" aria-label="발판. 안녕히 가세요" ${Art.spot('disguise/mat')}></button>`)}
+          <button type="button" class="at mat" data-label="mat" ${Art.spot('disguise/mat')}></button>`)}
         <div class="panel">
-          <p>양손 가득 사 가는 분이 많아 문에 손잡이를 달지 않았습니다.</p>
+          <p data-text="handle"></p>
           <p class="say" aria-live="polite"></p>
         </div>
         <p class="spoken" aria-live="polite"></p>`;
+      Lang.fill(root, WORDS);
       const say = root.querySelector('.say');
       const spoken = root.querySelector('.spoken');
       const mat = root.querySelector('.mat');
@@ -91,8 +109,8 @@
       function miss(line, heard) {
         misses += 1;
         const tired = misses >= PATIENCE;
-        say.textContent = tired ? NUDGE : line;
-        spoken.textContent = tired ? GLANCE : heard;
+        Lang.text(say, tired ? WORDS.nudge : line);
+        Lang.text(spoken, tired ? WORDS.glance : heard);
         Art.show(root, 'disguise/eyes-down', tired);
         if (tired) bump();
       }
@@ -101,18 +119,18 @@
         Art.show(root, 'disguise/door-shake', true);
         shakeTimer = setTimeout(() => Art.show(root, 'disguise/door-shake', false), SHAKE_MS);
       }
-      const step = () => { press(true); spoken.textContent = TELL; };
+      const step = () => { press(true); Lang.text(spoken, WORDS.tell); };
       const stepOff = () => { if (!leaving) press(false); };
 
       root.querySelectorAll('.shelf li').forEach((ware, i) => {
         ware.querySelector('.btn').addEventListener('click', () => {
           ware.classList.add('is-sample');
-          ware.querySelector('.price').textContent = '견본';
-          miss(WARES[i][2], '');
+          Lang.text(ware.querySelector('.price'), WORDS.sample);
+          miss(WARES[i][2], null);
         });
       });
       root.querySelector('.door-art').addEventListener('click', () => {
-        miss('', DOOR);
+        miss(null, WORDS.door);
         shake();
         bump();
       });

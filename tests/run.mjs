@@ -1,8 +1,10 @@
-// Plays every room in a headless browser. No install needed beyond Node 22+ and Chrome or Edge.
+// Plays every room in a headless browser, in English and in Korean. No install needed beyond Node 22+ and Chrome or Edge.
 //   node tests/run.mjs            all rooms and the frame
 //   node tests/run.mjs runaway    one room only
+//   node tests/run.mjs --lang ko  one language only
 //   node tests/run.mjs --shots <folder>   also save pictures of each screen
 //   node tests/run.mjs --packed   the same tests on the packed single file (see build.mjs)
+import { AsyncLocalStorage } from 'node:async_hooks';
 import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -16,6 +18,8 @@ const packed = args.includes('--packed');
 if (packed) args.splice(args.indexOf('--packed'), 1);
 const shotAt = args.indexOf('--shots');
 const shotDir = shotAt >= 0 ? path.resolve(args.splice(shotAt, 2)[1]) : null;
+const langAt = args.indexOf('--lang');
+const LANGS = langAt >= 0 ? [args.splice(langAt, 2)[1]] : ['en', 'ko'];
 const only = args[0];
 if (shotDir) mkdirSync(shotDir, { recursive: true });
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -70,7 +74,57 @@ function send(method, params = {}, sessionId) {
   return new Promise((resolve, reject) => waiting.set(id, { resolve, reject }));
 }
 
-async function openPage({ width = 1000, height = 800, hash = '', touch = false } = {}) {
+// The language of the running test. Every test runs once in each.
+const language = new AsyncLocalStorage();
+const say = (en, ko) => (language.getStore() === 'ko' ? ko : en);
+
+// Collects every text and label that is not in the chosen language, whenever something on the page changes.
+const GUARD = `(() => {
+  window.strays = [];
+  const NAMES = ['aria-label', 'alt', 'title', 'placeholder'];
+  const look = () => {
+    if (document.readyState !== 'complete') return;
+    const wrong = document.documentElement.lang === 'ko' ? /[A-Za-z]{2,}/ : /[ㄱ-ㅎ가-힣]|undefined|null|\\[object/;
+    const note = (words) => { if (wrong.test(words) && !strays.includes(words)) strays.push(words); };
+    note(document.title);
+    const texts = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    while (texts.nextNode()) if (!texts.currentNode.parentNode.closest('script, style, .lang')) note(texts.currentNode.data);
+    for (const node of document.querySelectorAll(NAMES.map((name) => '[' + name + ']').join())) for (const name of NAMES) note(node.getAttribute(name) ?? '');
+  };
+  new MutationObserver(look).observe(document, { subtree: true, childList: true, characterData: true, attributeFilter: NAMES });
+  addEventListener('load', look);
+})()`;
+
+// Finds a text that leaves the screen or its box, and texts or buttons that lie over each other.
+const CROWDED = `(() => {
+  const BOX = 'button, .price-tag, .panel, .cover-box, .cleared-box, .frame-top, .frame-foot';
+  const parts = [];
+  for (const node of document.querySelectorAll('body *')) {
+    const texts = [...node.childNodes].filter((child) => child.nodeType === 3 && child.data.trim());
+    const own = node.getBoundingClientRect();
+    if (!texts.length || node.closest('script, style') || own.width <= 1 || !node.checkVisibility({ visibilityProperty: true })) continue;
+    if (node.matches('button, .price-tag')) parts.push([node, own]);
+    const range = document.createRange();
+    for (const text of texts) {
+      range.selectNodeContents(text);
+      for (const at of range.getClientRects()) {
+        if (at.left < 0 || at.right > document.documentElement.clientWidth + 1) return '화면 밖으로 나간 글: ' + text.data;
+        const box = node.closest(BOX)?.getBoundingClientRect();
+        if (box && (at.left < box.left || at.right > box.right || at.top < box.top - 4 || at.bottom > box.bottom + 4)) return '칸 밖으로 나간 글: ' + text.data;
+        parts.push([node, at]);
+      }
+    }
+  }
+  for (const [i, [a, p]] of parts.entries()) for (const [b, q] of parts.slice(i + 1)) {
+    if (a.contains(b) || b.contains(a)) continue;
+    const wide = Math.min(p.right, q.right) - Math.max(p.left, q.left);
+    const high = Math.min(p.bottom, q.bottom) - Math.max(p.top, q.top);
+    if (wide > 1 && high > 5) return '겹친 글: ' + a.textContent + ' / ' + b.textContent;
+  }
+})()`;
+
+// lang: null opens the page the way a first visit does
+async function openPage({ width = 1000, height = 800, hash = '', touch = false, lang = language.getStore() } = {}) {
   const { browserContextId } = await send('Target.createBrowserContext');
   const { targetId } = await send('Target.createTarget', { url: 'about:blank', browserContextId });
   const { sessionId } = await send('Target.attachToTarget', { targetId, flatten: true });
@@ -100,6 +154,8 @@ async function openPage({ width = 1000, height = 800, hash = '', touch = false }
     cdp('Emulation.setFocusEmulationEnabled', { enabled: true }),
     cdp('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false }),
     ...(touch ? [cdp('Emulation.setTouchEmulationEnabled', { enabled: true })] : [])]);
+  const choose = lang ? `localStorage.setItem('room-escape-minigame/lang', '${lang}');` : '';
+  await cdp('Page.addScriptToEvaluateOnNewDocument', { source: `if (location.protocol === 'file:') { ${choose} ${GUARD} }` });
   await cdp('Page.navigate', { url: INDEX + hash });
   await load;
 
@@ -127,7 +183,11 @@ async function openPage({ width = 1000, height = 800, hash = '', touch = false }
     async shot(name) {
       if (!shotDir) return;
       const { data } = await cdp('Page.captureScreenshot', { format: 'png' });
-      writeFileSync(path.join(shotDir, `${name}.png`), Buffer.from(data, 'base64'));
+      writeFileSync(path.join(shotDir, `${language.getStore()}-${name}.png`), Buffer.from(data, 'base64'));
+    },
+    async tidy(where) {
+      const wrong = await evaluate(CROWDED);
+      check(!wrong, `${where}: ${wrong}`);
     },
     async noSideScroll(where) {
       const over = await evaluate('document.documentElement.scrollWidth - innerWidth');
@@ -157,7 +217,7 @@ async function solve(page, id) {
 
 const plain = [];
 const tests = [];
-const test = (name, run) => tests.push({ name, run });
+const test = (name, run) => { for (const lang of LANGS) tests.push({ name: `${lang}  ${name}`, run: () => language.run(lang, run) }); };
 
 for (const id of only ? [only] : present) {
   test(`${id}: 약속한 모양`, async () => {
@@ -167,7 +227,7 @@ for (const id of only ? [only] : present) {
       return r && { count: all.length, title: r.title, maker: r.maker, mount: typeof r.mount, solve: typeof r.solve, solveText: String(r.solve) }; })()`);
     check(room, `addRoom의 id가 파일 이름 ${id}와 다릅니다`);
     check(room.count === 1, '같은 id로 두 번 등록했습니다');
-    check(room.title && room.maker && room.mount === 'function' && room.solve === 'function', 'title, maker, mount, solve가 모두 있어야 합니다');
+    check(room.title?.en && room.maker?.en && room.mount === 'function' && room.solve === 'function', 'title, maker, mount, solve가 모두 있어야 합니다');
     check(!/\bclear\s*\(/.test(room.solveText), 'solve 안에서 clear()를 부릅니다');
     const banned = source.match(/\b(alert|prompt|fetch|import|window\.open|window\.confirm|requestFullscreen|localStorage)\s*\(|onbeforeunload|XMLHttpRequest/);
     check(!banned, `쓰지 않기로 한 것: ${banned?.[0]}`);
@@ -187,12 +247,50 @@ for (const id of only ? [only] : present) {
     test(`${id}: 폭 ${width}에서 통과`, async () => {
       const page = await openPage({ hash: `#${id}`, width });
       await page.noSideScroll('시작할 때');
+      await page.tidy('시작할 때');
       await page.shot(`${id}-${width}`);
+      for (let i = 0; i < 3; i += 1) await page.click('.hint-button');
+      await page.tidy('힌트를 다 연 뒤');
       await solve(page, id);
       await page.noSideScroll('나온 뒤');
+      await page.tidy('나온 뒤');
       return page;
     });
   }
+
+  test(`${id}: 하던 중에 언어를 바꿔도 그대로 이어진다`, async () => {
+    const page = await openPage({ hash: `#${id}`, width: 360 });
+    const [here, there] = say(['en', 'ko'], ['ko', 'en']);
+    // Everything on the page, and the same without the words and the pictures that hold words.
+    const all = () => page.evaluate(`document.querySelector('.frame').innerHTML + JSON.stringify([...document.querySelectorAll('input')].map((i) => [i.checked, i.value]))`);
+    const bones = async () => (await all()).replace(/>[^<]+</g, '><').replace(/ (src|style|aria-label|aria-pressed)="[^"]*"/g, '');
+    await page.click('.hint-button');
+    await page.evaluate(`(async () => {
+      for (let i = 0; i < 5; i += 1) {
+        const buttons = [...document.querySelectorAll('.stage :is(button, input[type=checkbox])')];
+        const next = buttons[i % buttons.length];
+        const { left, top } = next.getBoundingClientRect();
+        if ('${id}' === 'runaway') next.dispatchEvent(new PointerEvent('pointermove', { bubbles: true, clientX: left + 9, clientY: top + 9 }));
+        else next.click();
+        await new Promise((r) => setTimeout(r, 300));
+      }
+      document.querySelector('.stage .send')?.click();
+      await new Promise((r) => setTimeout(r, 600));
+    })()`);
+    check(!(await page.evaluate(CLEARED)), '언어를 바꾸기 전에 나와 버렸습니다');
+    const [before, shape] = [await all(), await bones()];
+    await page.tidy('누른 뒤');
+    await page.click(`.lang[lang=${there}]`);
+    check(await page.evaluate('document.documentElement.lang') === there && await all() !== before, '언어가 바뀌지 않습니다');
+    check(await bones() === shape, '언어를 바꾸자 하던 것이 달라졌습니다');
+    await page.tidy('언어를 바꾼 뒤');
+    await page.click(`.lang[lang=${here}]`);
+    check(await all() === before, '언어를 되돌려도 처음 모습이 아닙니다');
+    await page.click(`.lang[lang=${there}]`);
+    await page.click('.restart-button');
+    await solve(page, id);
+    return page;
+  });
 
   test(`${id}: 마구 누르고 처음부터 다시 해도 통과`, async () => {
     const page = await openPage({ hash: `#${id}` });
@@ -214,6 +312,7 @@ for (const id of only ? [only] : present) {
       return again;
     }
     await page.noSideScroll('마구 누른 뒤');
+    await page.tidy('마구 누른 뒤');
     await page.click('.restart-button');
     check(await page.evaluate('document.querySelector(".stage").innerHTML') === fresh, '처음부터 다시 시작한 모습이 처음과 다릅니다');
     await solve(page, id);
@@ -226,15 +325,18 @@ for (const id of only ? [only] : present) {
   test(`${id}: 1200x700에서 한눈에 보임`, async () => {
     const page = await openPage({ hash: `#${id}`, width: 1200, height: 700 });
     await page.shot(`${id}-1200`);
-    if (!(await page.evaluate(`!!Escape.rooms.find((r) => r.id === '${id}').art`))) { plain.push(id); return page; }
+    if (!(await page.evaluate(`!!Escape.rooms.find((r) => r.id === '${id}').art`))) { if (!plain.includes(id)) plain.push(id); return page; }
     await page.fits('시작할 때');
+    await page.tidy('시작할 때');
     for (let i = 0; i < 3; i += 1) await page.click('.hint-button');
     await page.shot(`${id}-1200-hints`);
     await page.fits('힌트를 다 연 뒤');
+    await page.tidy('힌트를 다 연 뒤');
     await page.click('.restart-button');
     await solve(page, id);
     await page.shot(`${id}-1200-cleared`);
     await page.fits('나온 뒤');
+    await page.tidy('나온 뒤');
     return page;
   });
 }
@@ -252,14 +354,117 @@ if (!only) {
     return page;
   });
 
+  test('모든 글이 영어와 한국어로 다 있다', async () => {
+    const page = await openPage();
+    const wrong = await page.evaluate(`(() => {
+      const wrong = [];
+      let pairs = 0;
+      const walk = (at, where) => {
+        if (at === null || typeof at !== 'object') return;
+        if (!('en' in at || 'ko' in at)) { for (const [key, value] of Object.entries(at)) walk(value, where + '.' + key); return; }
+        pairs += 1;
+        if (!at.en || !at.ko || typeof at.en !== typeof at.ko) wrong.push(where + ': 한 언어뿐입니다');
+        else if (typeof at.en === 'function' && at.en.length !== at.ko.length) wrong.push(where + ': 받는 값의 수가 다릅니다');
+        if (/[가-힣]/.test(at.en)) wrong.push(where + ': 영어 자리에 한글이 있습니다');
+        if (typeof at.ko === 'string' && !/[가-힣]/.test(at.ko)) wrong.push(where + ': 한국어 자리에 한글이 없습니다');
+      };
+      walk(Escape.words, 'shell');
+      walk(HINTS, 'hints');
+      for (const { id, title, maker, why, words } of Escape.rooms) {
+        if (!title || !maker || !why || !words) wrong.push(id + ': title, maker, why, words가 모두 있어야 합니다');
+        walk({ title, maker, why, words }, id);
+      }
+      return pairs > 150 ? wrong : ['찾은 글이 ' + pairs + '쌍뿐입니다'];
+    })()`);
+    // Korean written anywhere but in a pair would never reach the check above.
+    for (const file of ['index.html', 'style.css', 'shell.js', 'lang.js', 'hints.js', ...ids.map((id) => `rooms/${id}.js`)]) {
+      readFileSync(path.join(ROOT, file), 'utf8').split('\n').forEach((line, i) => {
+        if (/[가-힣]/.test(line.split(/\bko: /)[0])) wrong.push(`${file}:${i + 1}: 짝 밖에 한글이 있습니다`);
+      });
+    }
+    check(!wrong.length, wrong.join('\n    '));
+    return page;
+  });
+
+  test('처음 열면 영어이고, 고른 언어는 다시 열어도 남는다', async () => {
+    const page = await openPage({ lang: null, width: say(1200, 360) });
+    const now = () => page.evaluate('[document.documentElement.lang, document.title, document.querySelector(".cover-title").textContent, document.querySelector(".lang[aria-pressed=true]").textContent].join()');
+    const reopen = async () => {
+      await page.evaluate('window.old = true; location.reload()');
+      await page.until('!window.old && document.readyState === "complete" && !!document.querySelector(".cover-title")', '다시 열리지 않습니다');
+    };
+    const ENGLISH = 'en,Room Escape Minigame,Room Escape Minigame,English';
+    const KOREAN = 'ko,방탈출 미니게임,방탈출 미니게임,한국어';
+    const press = async (lang) => {
+      const [x, y] = await page.center(`.lang[lang=${lang}]`);
+      for (const type of ['mousePressed', 'mouseReleased']) await page.cdp('Input.dispatchMouseEvent', { type, x, y, button: 'left', clickCount: 1 });
+    };
+    check(await now() === ENGLISH, `처음 여는데 영어가 아닙니다: ${await now()}`);
+    await reopen();
+    check(await now() === ENGLISH, '고르지 않았는데 언어가 바뀌었습니다');
+    await press('ko');
+    check(await now() === KOREAN, `한국어로 바뀌지 않습니다: ${await now()}`);
+    await reopen();
+    check(await now() === KOREAN, '고른 한국어가 남지 않습니다');
+    await press('en');
+    await reopen();
+    check(await now() === ENGLISH, '고른 영어가 남지 않습니다');
+    return page;
+  });
+
+  test('저장을 막은 브라우저에서도 열리고 언어가 바뀐다', async () => {
+    const page = await openPage({ lang: null });
+    await page.cdp('Page.addScriptToEvaluateOnNewDocument', { source: `Object.defineProperty(window, 'localStorage', { get() { throw new Error('막힘'); } })` });
+    await page.evaluate('window.old = true; location.reload()');
+    await page.until('!window.old && !!document.querySelector(".cover-title")', '열리지 않습니다');
+    await page.click('.lang[lang=ko]');
+    check(await page.text('.cover-title') === '방탈출 미니게임', '언어가 바뀌지 않습니다');
+    return page;
+  });
+
+  test('화면마다 언어를 바꿔도 기록이 이어진다', async () => {
+    const page = await openPage({ width: 360 });
+    let turn = say(0, 1);
+    const swap = async (where) => {
+      turn += 1;
+      const lang = ['en', 'ko'][turn % 2];
+      await page.click(`.lang[lang=${lang}]`);
+      check(await page.evaluate('document.documentElement.lang') === lang, `${where}: 언어가 바뀌지 않습니다`);
+      await page.tidy(where);
+    };
+    await swap('시작 화면');
+    await page.click('.exit-button');
+    for (const [i, id] of present.entries()) {
+      if (i === 1) {
+        for (let n = 0; n < 3; n += 1) await page.click('.hint-button');
+        await swap(`${id} 방`);
+        await page.click('.skip-button');
+        continue;
+      }
+      await swap(`${id} 방`);
+      await solve(page, id);
+      await swap(`${id} 방에서 나온 뒤`);
+      check(await page.evaluate('document.querySelectorAll(".door.is-open").length') === Math.max(1, i), '나온 방의 문이 달라졌습니다');
+      await page.click('.exit-button');
+    }
+    for (let n = 0; n < 2; n += 1) {
+      await swap('마지막 화면');
+      const facts = await page.evaluate('[...document.querySelectorAll(".records dd")].map((dd) => parseInt(dd.textContent)).slice(1).join()');
+      check(facts === '3,1', `힌트와 건너뛴 방의 수가 틀립니다: ${facts}`);
+    }
+    return page;
+  });
+
   for (const [width, height] of [[1200, 700], [360, 700]]) {
     test(`처음부터 끝까지 이어서 통과 (${width}x${height})`, async () => {
       const page = await openPage({ width, height });
       const wide = width === 1200;
       await page.shot(`start-${width}`);
       await page.noSideScroll('시작 화면');
+      await page.tidy('시작 화면');
       if (wide) await page.fits('시작 화면');
-      check(await page.evaluate('document.title') === '방탈출 미니게임' && await page.text('.cover-title') === '방탈출 미니게임', '제목이 "방탈출 미니게임"이 아닙니다');
+      const title = say('Room Escape Minigame', '방탈출 미니게임');
+      check(await page.evaluate('document.title') === title && await page.text('.cover-title') === title, `제목이 "${title}"이 아닙니다`);
       check(await page.evaluate('document.querySelectorAll(".door").length') === present.length, '문 개수가 방 개수와 다릅니다');
       await page.click('.exit-button');
       for (const [i, id] of present.entries()) {
@@ -271,10 +476,11 @@ if (!only) {
         check(await page.evaluate('document.querySelectorAll(".door.is-open").length') === i + 1, '나온 방의 문이 열리지 않습니다');
         await page.click('.exit-button');
       }
-      check(await page.text('.cover-title') === '밖으로 나왔습니다', '마지막 화면이 나오지 않습니다');
+      check(await page.text('.cover-title') === say('You made it outside', '밖으로 나왔습니다'), '마지막 화면이 나오지 않습니다');
       check(await page.evaluate('document.querySelectorAll(".makers li").length') === present.length, '마지막 화면의 방 목록이 틀립니다');
       await page.shot(`ending-${width}`);
       await page.noSideScroll('마지막 화면');
+      await page.tidy('마지막 화면');
       if (wide) await page.fits('마지막 화면');
       await page.click('.exit-button');
       check(await page.evaluate('document.querySelectorAll(".door.is-open").length') === 0, '다시 시작했는데 문이 열려 있습니다');
@@ -286,7 +492,7 @@ if (!only) {
     const page = await openPage();
     await page.evaluate(`(() => {
       Escape.rooms.length = 0;
-      for (const id of ['a', 'b']) Escape.addRoom({ id, title: id, maker: '시험', art: true, mount(root, api) { root.innerHTML = '<button>가</button>'; root.firstChild.onclick = api.clear; }, solve() {} });
+      for (const id of ['a', 'b']) Escape.addRoom({ id, title: { en: id, ko: id }, maker: { en: 'Test', ko: '시험' }, art: true, mount(root, api) { root.innerHTML = '<button>1</button>'; root.firstChild.onclick = api.clear; }, solve() {} });
       window.calls = [];
       window.Art = { ...window.Art, building: (o) => { calls.push(o.off.join('') + (o.dawn ? '새벽' : '')); return '<i class="fake"></i>'; } };
     })()`);
@@ -307,15 +513,19 @@ if (!only) {
       window.log = [];
       delete window.Art; // these made-up rooms are not in the building picture
       Escape.rooms.length = 0;
-      HINTS.a = ['하나', '둘', '셋'];
-      const blank = { maker: '시험', solve() {} };
-      Escape.addRoom({ ...blank, id: 'a', title: 'A', mount(root, api) { window.oldClear = api.clear; log.push('mount'); return () => log.push('cleanup'); } });
-      Escape.addRoom({ ...blank, id: 'b', title: 'B', mount() { null.x; } });
-      Escape.addRoom({ ...blank, id: 'c', title: 'C', mount(root, api) { api.clear(); return () => log.push('c'); } });
+      HINTS.a = [{ en: 'One', ko: '하나' }, { en: 'Two', ko: '둘' }, { en: 'Three', ko: '셋' }];
+      const same = (words) => ({ en: words, ko: words });
+      const blank = { maker: { en: 'Test', ko: '시험' }, solve() {} };
+      Escape.addRoom({ ...blank, id: 'a', title: same('A'), mount(root, api) { window.oldClear = api.clear; log.push('mount'); return () => log.push('cleanup'); } });
+      Escape.addRoom({ ...blank, id: 'b', title: same('B'), mount() { null.x; } });
+      Escape.addRoom({ ...blank, id: 'c', title: same('C'), mount(root, api) { api.clear(); return () => log.push('c'); } });
     })()`);
     await page.click('.exit-button');
     const skipHidden = () => page.evaluate('document.querySelector(".skip-button").hidden');
-    for (const [label, hints] of [['힌트 보기 (1/3)', '하나'], ['힌트 보기 (2/3)', '하나둘'], ['답 보기 (3/3)', '하나둘답: 셋']]) {
+    for (const [label, hints] of say(
+      [['Show a hint (1/3)', 'One'], ['Show a hint (2/3)', 'OneTwo'], ['Show the answer (3/3)', 'OneTwoAnswer: Three']],
+      [['힌트 보기 (1/3)', '하나'], ['힌트 보기 (2/3)', '하나둘'], ['답 보기 (3/3)', '하나둘답: 셋']],
+    )) {
       check(await page.text('.hint-button') === label, `힌트 버튼 글이 "${label}"이 아닙니다`);
       check(await skipHidden(), '힌트를 다 보기 전에 건너뛰기가 나옵니다');
       await page.click('.hint-button');
@@ -329,14 +539,14 @@ if (!only) {
     check(await page.evaluate('log.join()') === 'mount,cleanup,mount', '다시 시작할 때 정리 함수를 한 번 부르지 않습니다');
     await page.click('.skip-button');
     check(await page.evaluate('log.join()') === 'mount,cleanup,mount,cleanup', '건너뛸 때 정리 함수를 부르지 않습니다');
-    check((await page.text('.stage')).includes('고장') && !(await skipHidden()), '고장 난 방을 건너뛸 수 없습니다');
+    check((await page.text('.stage')).includes(say('broken', '고장')) && !(await skipHidden()), '고장 난 방을 건너뛸 수 없습니다');
     check(page.problems.length === 1, '고장 난 방의 오류가 남지 않습니다');
     page.problems.length = 0;
     await page.click('.skip-button');
     check(await page.evaluate(CLEARED) && await page.evaluate('log.at(-1)') === 'c', 'mount 중에 나온 방을 처리하지 못합니다');
     await page.click('.exit-button');
     const end = await page.text('.cover');
-    check(end.includes('힌트3번') && end.includes('건너뛴 방2개'), `마지막 화면의 숫자가 틀립니다: ${end}`);
+    check(end.includes(say('Hints3', '힌트3번')) && end.includes(say('Skipped rooms2', '건너뛴 방2개')), `마지막 화면의 숫자가 틀립니다: ${end}`);
     return page;
   });
 }
@@ -403,7 +613,7 @@ if (!only || only === 'runaway') {
     test(`runaway: 키보드 Tab, ${name}로 바로 나간다`, async () => {
       const page = await openPage({ hash: '#runaway' });
       await page.key('Tab', 9);
-      check(await page.text(':focus') === '확인', 'Tab을 눌러도 확인 버튼으로 가지 않습니다');
+      check(await page.text(':focus') === say('OK', '확인'), 'Tab을 눌러도 확인 버튼으로 가지 않습니다');
       await page.key(key, code, text);
       await page.until(CLEARED, '키보드로 눌러도 나오지 못합니다');
       return page;
@@ -420,6 +630,7 @@ await Promise.all(Array.from({ length: 4 }, async () => {
   for (let t = queue.shift(); t; t = queue.shift()) {
     try {
       const page = await t.run();
+      page.problems.push(...(await page.evaluate('strays')).map((words) => `다른 언어의 글: ${words}`));
       check(page.problems.length === 0, page.problems.join('\n    '));
       await page.close();
       console.log(`통과  ${t.name}`);

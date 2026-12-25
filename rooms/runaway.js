@@ -14,6 +14,10 @@
   const REST_MS = 260; // one approach counts once
   const STEP_MS = 90;
   const POSES = ['stand', 'run1', 'run2', 'tired'];
+  const WORDS = {
+    goal: { en: 'Press OK and you are out.', ko: '확인을 누르면 나갑니다.' },
+    ok: { en: 'OK', ko: '확인' },
+  };
 
   const CSS = `
     .room-runaway .picture { position: relative; }
@@ -39,27 +43,32 @@
 
   Escape.addRoom({
     id: 'runaway',
-    title: '확인만 누르면 됩니다',
-    maker: '제품개발',
+    title: { en: 'Just press OK', ko: '확인만 누르면 됩니다' },
+    maker: { en: 'Product Development', ko: '제품개발' },
     art: true,
-    why: '버튼은 다섯 번 쫓기면 지치고, 키보드로는 처음부터 눌렸습니다. 늦게 뜬 광고가 버튼을 밀어내는 화면에서도 이렇게 엉뚱한 곳을 누르게 됩니다.',
+    why: {
+      en: 'Five chases wore the button out, and the keyboard could press it from the start. A late ad that pushes a button aside makes you miss it in just this way.',
+      ko: '버튼은 다섯 번 쫓기면 지치고, 키보드로는 처음부터 눌렸습니다. 늦게 뜬 광고가 버튼을 밀어내는 화면에서도 이렇게 엉뚱한 곳을 누르게 됩니다.',
+    },
+    words: WORDS,
 
     mount(root, api) {
       root.innerHTML = `
         <style>${CSS}</style>
-        <p class="goal">확인을 누르면 나갑니다.</p>
+        <p class="goal" data-text="goal"></p>
         <div class="picture">
           ${Art.scene('runaway')}
           <div class="field">
             <div class="runner">
               <div class="torso">
-                <button type="button" class="btn btn-strong">확인</button>
+                <button type="button" class="btn btn-strong" data-text="ok"></button>
                 ${`<span class="drop" hidden>${Art.pic('runaway/drop')}</span>`.repeat(TIRED - 1)}
               </div>
               <div class="legs">${POSES.map((pose) => Art.pic(`runaway/legs-${pose}`)).join('')}</div>
             </div>
           </div>
         </div>`;
+      Lang.fill(root, WORDS);
       const field = root.querySelector('.field');
       const runner = root.querySelector('.runner');
       const button = root.querySelector('.btn');
