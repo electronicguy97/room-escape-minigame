@@ -57,7 +57,33 @@
   let results = [];     // 'open' or 'skipped' per finished room
   let hintsSeen = 0;
   let startedAt = 0;
+  let took = null;      // seconds, once the ending was reached
   let leaveRoom = () => {};
+
+  // This tab keeps the run, so loading the page again goes on where it was. A browser that keeps nothing starts over, as before.
+  const KEY = 'room-escape-minigame/run';
+  const order = () => rooms.map(({ id }) => id).join();
+  function save() {
+    const run = { rooms: order(), hash: location.hash, index, results, hints: hintsSeen, shown: hintList.children.length, at: startedAt, took };
+    try { sessionStorage.setItem(KEY, JSON.stringify(run)); } catch { /* nothing is kept */ }
+  }
+  function forget() {
+    try { sessionStorage.removeItem(KEY); } catch { /* nothing was kept */ }
+  }
+  // Goes back into the run of this tab. False when there is none, or it is not from this version of the game.
+  function goOn() {
+    let run;
+    try { run = JSON.parse(sessionStorage.getItem(KEY)); } catch { return false; }
+    const count = (n, most) => Number.isInteger(n) && n >= 0 && n <= most;
+    if (run?.rooms !== order() || run.hash !== location.hash || !count(run.index, rooms.length) || !count(run.hints, Infinity) || !count(run.shown, 9)
+      || !count(run.at, Date.now()) || (run.index === rooms.length && !count(run.took, Infinity)) || !Array.isArray(run.results) || run.results.length > rooms.length
+      || !run.results.every((one) => [null, 'open', 'skipped'].includes(one))) return false;
+    ({ results, took, hints: hintsSeen, at: startedAt } = run);
+    if (run.index === rooms.length) showEnding();
+    else showRoom(run.index, run.shown);
+    if (results[index] === 'open') { leaveRoom(); showCleared(rooms[index]); }
+    return true;
+  }
 
   // pair and args: see lang.js
   function el(tag, className, pair, ...args) {
@@ -123,7 +149,8 @@
   function showStart() {
     index = -1;
     results = [];
-    showCover('start', WORDS.title, [
+    forget();
+    return showCover('start', WORDS.title, [
       el('p', 'cover-text', WORDS.about, rooms.length),
       el('p', 'cover-text', WORDS.stuck),
       button(WORDS.enter, () => startAt(0)),
@@ -134,12 +161,15 @@
     results = [];
     hintsSeen = 0;
     startedAt = Date.now();
+    took = null;
     showRoom(i);
   }
 
   function showEnding() {
     index = rooms.length;
-    const seconds = Math.round((Date.now() - startedAt) / 1000);
+    took ??= Math.round((Date.now() - startedAt) / 1000);
+    save();
+    const seconds = took;
     const time = seconds < 60 ? [WORDS.seconds, seconds] : [WORDS.minutes, Math.floor(seconds / 60), seconds % 60];
     const skipped = results.filter((r) => r === 'skipped').length;
     const records = el('dl', 'records');
@@ -160,7 +190,7 @@
     showCover('ending', WORDS.ending, [
       records,
       makers,
-      button(WORDS.again, showStart),
+      button(WORDS.again, () => showStart().focus()),
     ]).focus();
   }
 
@@ -169,7 +199,8 @@
     else showEnding();
   }
 
-  function showRoom(i) {
+  // shown: how many hints were open already
+  function showRoom(i, shown = 0) {
     index = i;
     const room = rooms[i];
     Lang.text(roomTitle, WORDS.roomTitle, i + 1, room.title);
@@ -178,7 +209,13 @@
     skipButton.hidden = true;
     hintList.replaceChildren();
     labelHintButton();
+    for (let n = 0; n < shown; n += 1) openHint();
     drawDoors();
+    enterRoom();
+    save();
+  }
+
+  function enterRoom() {
     mountRoom();
     window.scrollTo(0, 0);
     roomTitle.focus();
@@ -216,6 +253,7 @@
 
   function showCleared(room) {
     results[index] = 'open';
+    save();
     drawDoors();
     setScreen('cleared');
     const cleared = el('section', 'cleared');
@@ -244,12 +282,11 @@
     else Lang.text(hintButton, WORDS.hintsDone);
   }
 
-  hintButton.addEventListener('click', () => {
+  function openHint() {
     const hints = roomHints();
     const shown = hintList.children.length;
     if (hints.length) {
       hintList.append(shown + 1 === hints.length ? el('li', '', WORDS.theAnswer, hints[shown]) : el('li', '', hints[shown]));
-      hintsSeen += 1;
     } else {
       hintList.append(el('li', '', WORDS.noHints));
     }
@@ -273,7 +310,7 @@
   // First in the page, so Tab goes from the room title straight into the room.
   $('.frame-top').prepend(Lang.buttons());
 
-  $('.restart-button').addEventListener('click', mountRoom);
+  $('.restart-button').addEventListener('click', enterRoom);
 
   skipButton.addEventListener('click', () => {
     leaveRoom();
@@ -284,6 +321,7 @@
   // Room files load after this script, so wait until all of them have run.
   document.addEventListener('DOMContentLoaded', () => {
     const wanted = rooms.findIndex((room) => `#${room.id}` === location.hash);
+    if (goOn()) return;
     if (wanted >= 0) startAt(wanted);
     else showStart();
   });

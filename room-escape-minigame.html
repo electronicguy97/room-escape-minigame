@@ -4,6 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Room Escape Minigame</title>
+<!-- What a messenger shows for a link to the game. It asks for the picture itself; the page never loads it. -->
+<meta name="description" content="Seven small rooms, each with one easy thing to do and a screen that gets in the way. Play it in your browser, in English or Korean.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://electronicguy97.github.io/room-escape-minigame/">
+<meta property="og:title" content="Room Escape Minigame">
+<meta property="og:description" content="Seven small rooms, each with one easy thing to do and a screen that gets in the way. Play it in your browser, in English or Korean.">
+<meta property="og:image" content="https://electronicguy97.github.io/room-escape-minigame/images/card.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A small building at night with seven lit rooms">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAWklEQVR42mNgGAVogF9I7T8t8dBxwP8HVVTFQ9gB326QhLOtrFDwyHEAzMIpofZgPOqAUQeMOmDkOQCmfuQ6YDQNjDpg1AGualZgPHIdgO6Qoe+AkdszGnEAAJeh+G+meyjtAAAAAElFTkSuQmCC">
 <style data-frame>
 /* Pixel frame, shared parts and the place of each room's panel. Other room styles live in rooms/<id>.js.
    One picture cell is --k wide: 3px on a 1200px screen, 1.5px on a 360px phone. */
@@ -114,6 +126,7 @@ img { pointer-events: none; }
 .frame-button:disabled { color: #a6b8b4; }
 .hints { flex: 1 1 100%; padding: 0; list-style: none; }
 .hints:empty { display: none; }
+.hints li { scroll-margin-bottom: 12px; }
 .hints li + li { margin-top: 6px; }
 
 .exit-button {
@@ -212,6 +225,8 @@ img { pointer-events: none; }
   border: 3px solid var(--ink);
 }
 .check input:checked { background: var(--ink); box-shadow: inset 0 0 0 3px var(--shade-light); }
+/* High contrast takes these colours away: the box of the system then shows whether it is on. */
+@media (forced-colors: active) { .check input { appearance: auto; } }
 
 /* What a phone shows of each picture: middle column, first row, rows */
 .room-runaway  { --cx: 200; --top: 13; --rows: 187; }
@@ -242,6 +257,8 @@ img { pointer-events: none; }
   /* One row beside the buttons: only the newest hint, so the page never needs scrolling. */
   .hints { flex: 1; margin-left: 12px; line-height: 24px; }
   .hints li:not(:last-child) { display: none; }
+  /* A tablet on its side is narrower: a long answer takes a third line there. */
+  @media (max-width: 1199px) { .frame-foot { height: auto; } }
 
   .stage.is-art > *, .cover > *, .cleared > * { --k: min(3px, 100cqw / 400); }
   .stage.is-art { height: calc(200 * min(3px, 100vw / 400)); }
@@ -409,6 +426,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   const NAMES = { en: 'English', ko: '한국어' };
   const GROUP = { en: 'Language', ko: '언어' };
   const kept = new WeakMap(); // node -> { text: [pair, ...args], 'aria-label': [pair, ...args] }
+  const twice = new WeakSet(); // nodes that say the same once more, see tell
   let now = 'en';
   try {
     if (localStorage.getItem(KEY) === 'ko') now = 'ko';
@@ -423,7 +441,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   }
 
   function write(node, place) {
-    const words = say(...kept.get(node)[place]);
+    const words = say(...kept.get(node)[place]) + (place === 'text' && twice.has(node) ? '\u00a0' : '');
     if (place !== 'text') node.setAttribute(place, words);
     else if (node.textContent !== words) node.textContent = words;
   }
@@ -435,10 +453,20 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 
   // Without a pair the node is emptied.
   function text(node, pair, ...args) {
+    twice.delete(node);
     if (pair) { keep(node, 'text', [pair, ...args]); return; }
     const { text: gone, ...rest } = kept.get(node) ?? {};
     kept.set(node, rest);
     node.textContent = '';
+  }
+
+  // For what a screen reader has to say also when it is the same as the last time: only a text that changes is read out.
+  function tell(node, pair, ...args) {
+    const before = node.textContent;
+    text(node, pair, ...args);
+    if (!pair || node.textContent !== before) return;
+    twice.add(node);
+    write(node, 'text');
   }
 
   // Fills <p data-text="a.b"> with words.a.b, and data-label the same way for screen readers.
@@ -478,7 +506,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   }
 
   document.documentElement.lang = now;
-  window.Lang = { text, fill, buttons, label: (node, pair, ...args) => keep(node, 'aria-label', [pair, ...args]) };
+  window.Lang = { text, tell, fill, buttons, label: (node, pair, ...args) => keep(node, 'aria-label', [pair, ...args]) };
 })();
 </script>
 <script>
@@ -666,7 +694,33 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   let results = [];     // 'open' or 'skipped' per finished room
   let hintsSeen = 0;
   let startedAt = 0;
+  let took = null;      // seconds, once the ending was reached
   let leaveRoom = () => {};
+
+  // This tab keeps the run, so loading the page again goes on where it was. A browser that keeps nothing starts over, as before.
+  const KEY = 'room-escape-minigame/run';
+  const order = () => rooms.map(({ id }) => id).join();
+  function save() {
+    const run = { rooms: order(), hash: location.hash, index, results, hints: hintsSeen, shown: hintList.children.length, at: startedAt, took };
+    try { sessionStorage.setItem(KEY, JSON.stringify(run)); } catch { /* nothing is kept */ }
+  }
+  function forget() {
+    try { sessionStorage.removeItem(KEY); } catch { /* nothing was kept */ }
+  }
+  // Goes back into the run of this tab. False when there is none, or it is not from this version of the game.
+  function goOn() {
+    let run;
+    try { run = JSON.parse(sessionStorage.getItem(KEY)); } catch { return false; }
+    const count = (n, most) => Number.isInteger(n) && n >= 0 && n <= most;
+    if (run?.rooms !== order() || run.hash !== location.hash || !count(run.index, rooms.length) || !count(run.hints, Infinity) || !count(run.shown, 9)
+      || !count(run.at, Date.now()) || (run.index === rooms.length && !count(run.took, Infinity)) || !Array.isArray(run.results) || run.results.length > rooms.length
+      || !run.results.every((one) => [null, 'open', 'skipped'].includes(one))) return false;
+    ({ results, took, hints: hintsSeen, at: startedAt } = run);
+    if (run.index === rooms.length) showEnding();
+    else showRoom(run.index, run.shown);
+    if (results[index] === 'open') { leaveRoom(); showCleared(rooms[index]); }
+    return true;
+  }
 
   // pair and args: see lang.js
   function el(tag, className, pair, ...args) {
@@ -732,7 +786,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   function showStart() {
     index = -1;
     results = [];
-    showCover('start', WORDS.title, [
+    forget();
+    return showCover('start', WORDS.title, [
       el('p', 'cover-text', WORDS.about, rooms.length),
       el('p', 'cover-text', WORDS.stuck),
       button(WORDS.enter, () => startAt(0)),
@@ -743,12 +798,15 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     results = [];
     hintsSeen = 0;
     startedAt = Date.now();
+    took = null;
     showRoom(i);
   }
 
   function showEnding() {
     index = rooms.length;
-    const seconds = Math.round((Date.now() - startedAt) / 1000);
+    took ??= Math.round((Date.now() - startedAt) / 1000);
+    save();
+    const seconds = took;
     const time = seconds < 60 ? [WORDS.seconds, seconds] : [WORDS.minutes, Math.floor(seconds / 60), seconds % 60];
     const skipped = results.filter((r) => r === 'skipped').length;
     const records = el('dl', 'records');
@@ -769,7 +827,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     showCover('ending', WORDS.ending, [
       records,
       makers,
-      button(WORDS.again, showStart),
+      button(WORDS.again, () => showStart().focus()),
     ]).focus();
   }
 
@@ -778,7 +836,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     else showEnding();
   }
 
-  function showRoom(i) {
+  // shown: how many hints were open already
+  function showRoom(i, shown = 0) {
     index = i;
     const room = rooms[i];
     Lang.text(roomTitle, WORDS.roomTitle, i + 1, room.title);
@@ -787,7 +846,13 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     skipButton.hidden = true;
     hintList.replaceChildren();
     labelHintButton();
+    for (let n = 0; n < shown; n += 1) openHint();
     drawDoors();
+    enterRoom();
+    save();
+  }
+
+  function enterRoom() {
     mountRoom();
     window.scrollTo(0, 0);
     roomTitle.focus();
@@ -825,6 +890,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 
   function showCleared(room) {
     results[index] = 'open';
+    save();
     drawDoors();
     setScreen('cleared');
     const cleared = el('section', 'cleared');
@@ -853,12 +919,11 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     else Lang.text(hintButton, WORDS.hintsDone);
   }
 
-  hintButton.addEventListener('click', () => {
+  function openHint() {
     const hints = roomHints();
     const shown = hintList.children.length;
     if (hints.length) {
       hintList.append(shown + 1 === hints.length ? el('li', '', WORDS.theAnswer, hints[shown]) : el('li', '', hints[shown]));
-      hintsSeen += 1;
     } else {
       hintList.append(el('li', '', WORDS.noHints));
     }
@@ -867,6 +932,12 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       skipButton.hidden = false;
     }
     labelHintButton();
+  }
+  hintButton.addEventListener('click', () => {
+    openHint();
+    if (roomHints().length) hintsSeen += 1;
+    save();
+    hintList.lastElementChild.scrollIntoView({ block: 'nearest' }); // on a phone it opens under the edge
   });
 
   Lang.text($('title'), WORDS.title);
@@ -876,7 +947,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   // First in the page, so Tab goes from the room title straight into the room.
   $('.frame-top').prepend(Lang.buttons());
 
-  $('.restart-button').addEventListener('click', mountRoom);
+  $('.restart-button').addEventListener('click', enterRoom);
 
   skipButton.addEventListener('click', () => {
     leaveRoom();
@@ -887,6 +958,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
   // Room files load after this script, so wait until all of them have run.
   document.addEventListener('DOMContentLoaded', () => {
     const wanted = rooms.findIndex((room) => `#${room.id}` === location.hash);
+    if (goOn()) return;
     if (wanted >= 0) startAt(wanted);
     else showStart();
   });
@@ -911,7 +983,7 @@ window.HINTS = {
     { en: 'Press the "Step outside" mat in front of the door.', ko: '문 앞의 "안녕히 가세요" 발판을 누르세요.' },
   ],
   confirm: [
-    { en: 'Read each question to the end. OK and Cancel always mean the same thing.', ko: '질문을 끝까지 읽으세요. 확인과 취소의 뜻은 늘 같습니다.' },
+    { en: 'Read each question to the end. OK is always yes, and Cancel is always no.', ko: '질문을 끝까지 읽으세요. 확인은 늘 물어본 대로 한다는 뜻이고, 취소는 늘 하지 않는다는 뜻입니다.' },
     { en: 'Untangle the double negatives, then pick the answer that gets you out.', ko: '"취소"가 겹친 말을 풀어서, 나가겠다는 쪽을 고르세요.' },
     { en: 'From question 1, press OK, Cancel, OK, OK, Cancel, Cancel.', ko: '1번 질문부터 확인, 취소, 확인, 확인, 취소, 취소를 차례로 누르세요.' },
   ],
@@ -1146,6 +1218,7 @@ window.HINTS = {
     .room-consent .items li.is-woken, .room-consent .items li.is-left { background: #ffe08a; box-shadow: inset 6px 0 #8a4b00; }
     .room-consent .items li.is-woken .small, .room-consent .items li.is-left .small { color: var(--ink); }
     .room-consent .row { margin-top: 9px; gap: 6px 14px; }
+    @media (min-width: 1100px) and (max-width: 1199px) { .room-consent .panel { padding-block: 6px; font-size: 18px; line-height: 1.2; } .room-consent .check { padding-block: 3px; } .room-consent .row { margin-top: 3px; } }
     .room-consent .status { white-space: pre-line; }
     .room-consent .status.is-quiet { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
     .room-consent .sprite.is-ringing { animation: consent-ring 0.5s steps(2); }
@@ -1220,7 +1293,8 @@ window.HINTS = {
         const left = ITEMS.filter((i) => box(i.id).checked).map((i) => i.id);
         if (left.length === 0) return api.clear();
         mark(left, 'is-left');
-        tell(false, WORDS.left, left.length);
+        status.classList.remove('is-quiet');
+        Lang.tell(status, WORDS.left, left.length);
       });
     },
 
@@ -1346,8 +1420,8 @@ window.HINTS = {
       function miss(line, heard) {
         misses += 1;
         const tired = misses >= PATIENCE;
-        Lang.text(say, tired ? WORDS.nudge : line);
-        Lang.text(spoken, tired ? WORDS.glance : heard);
+        Lang.tell(say, tired ? WORDS.nudge : line);
+        Lang.tell(spoken, tired ? WORDS.glance : heard);
         Art.show(root, 'disguise/eyes-down', tired);
         if (tired) bump();
       }
@@ -1444,8 +1518,8 @@ window.HINTS = {
     maker: { en: 'Business Review', ko: '사업검증' },
     art: true,
     why: {
-      en: 'OK and Cancel meant the same thing all along. Only the questions got twisted. Buttons that say what will happen, like "Cancel booking" and "Keep booking", are much harder to mix up.',
-      ko: '확인과 취소는 내내 같은 뜻이었고 질문만 꼬였습니다. 실제 버튼에는 "예약 취소", "예약 유지"처럼 일어날 일을 적으면 덜 헷갈립니다.',
+      en: 'OK always meant yes, and Cancel always meant no. Only the questions got twisted. Buttons that say what will happen, like "Cancel booking" and "Keep booking", are much harder to mix up.',
+      ko: '확인은 늘 물어본 대로 한다는 뜻이었고, 취소는 늘 하지 않는다는 뜻이었습니다. 꼬인 것은 질문입니다. 실제 버튼에는 "예약 취소", "예약 유지"처럼 일어날 일을 적으면 덜 헷갈립니다.',
     },
     words: WORDS,
 
@@ -1906,8 +1980,8 @@ window.HINTS = {
         const thing = left[refused % left.length];
         refused += 1;
         look(thing.id);
-        Lang.text(goal, refused > PATIENCE ? thing.clue : WORDS.refusal);
-        Lang.text(spoken, refused > PATIENCE ? null : thing.seen.true);
+        Lang.tell(goal, refused > PATIENCE ? thing.clue : WORDS.refusal);
+        Lang.tell(spoken, refused > PATIENCE ? null : thing.seen.true);
       });
       draw();
     },
@@ -1985,6 +2059,7 @@ window.HINTS = {
     .room-form .field { display: block; }
     .room-form .desk { display: grid; grid-template-columns: 1fr 1fr; align-items: end; gap: 9px 14px; }
     .room-form .note { grid-column: 1 / -1; min-height: 1.4em; }
+    .room-form .paper { scroll-margin-bottom: 12px; }
     .room-form .rules { margin: 6px 0; padding-left: 22px; }
     .room-form .rules .is-look { color: var(--warn); }
     .room-form .rules li:not(.is-look) .caught { display: none; }
@@ -2085,7 +2160,7 @@ window.HINTS = {
 
       const refuse = () => {
         Lang.text(note, WORDS.noTyping);
-        Lang.text(spoken, WORDS.noTyping);
+        Lang.tell(spoken, WORDS.noTyping);
         lookAt(root.querySelector('.ring'));
       };
       weight.addEventListener('click', refuse);
@@ -2121,6 +2196,7 @@ window.HINTS = {
           Lang.text(aside, WORDS.aside);
         }
         Lang.text(spoken, returned === PATIENCE ? WORDS.spokenAside : WORDS.spoken, returned, entry.rule.no, entry.rule.text, WORDS.aside);
+        paper.scrollIntoView({ block: 'nearest' }); // on a phone it lies under the edge
       });
     },
 

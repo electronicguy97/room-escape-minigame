@@ -564,10 +564,66 @@ if (!only) {
     await page.evaluate('window.old = true; location.reload()');
     await page.until('!window.old && document.readyState === "complete" && !!document.querySelector("main > *")', '다시 열리지 않습니다');
   };
+  test('새로고침해도 푼 방, 지금 방, 연 힌트, 힌트 수와 시간이 이어지고, 다시 시작하면 처음이다', async () => {
+    const page = await openPage({ width: 360 });
+    await reload(page);
+    check(await page.evaluate('!!document.querySelector(".is-start")'), '들어가기 전인데 시작 화면이 아닙니다');
+    await page.click('.exit-button');
+    await page.evaluate('{ const now = Date.now; Date.now = () => now() - 300000; }'); // as if the first room was entered long ago
+    await page.click('.hint-button');
+    await solve(page, present[0]);
+    await reload(page);
+    check(await page.evaluate(CLEARED) && await page.evaluate('document.querySelectorAll(".door.is-open").length') === 1, '방금 나온 방이 이어지지 않습니다');
+    await page.click('.exit-button');
+    for (let n = 0; n < 3; n += 1) await page.click('.hint-button');
+    const before = await page.text('.hints');
+    await reload(page);
+    check(await page.evaluate(`!!document.querySelector('.room-${present[1]}')`) && await page.text('.hints') === before && !(await page.evaluate('document.querySelector(".skip-button").hidden')), '지금 방이나 연 힌트가 이어지지 않습니다');
+    await page.click('.skip-button');
+    for (const id of present.slice(2)) { await reload(page); await solve(page, id); await page.click('.exit-button'); }
+    const end = await page.text('.records');
+    check(end.includes(say('Hints4', '힌트4번')) && end.includes(say('Skipped rooms1', '건너뛴 방1개')), `기록이 ${end}`);
+    await sleep(1100);
+    await reload(page);
+    check(await page.text('.records') === end, `새로고침한 뒤 기록이 ${await page.text('.records')}`);
+    await page.click('.exit-button');
+    await reload(page);
+    check(await page.evaluate('!!document.querySelector(".is-start")') && await page.evaluate('document.querySelectorAll(".door.is-open").length') === 0, '다시 시작했는데 앞의 판이 남습니다');
+    return page;
+  });
+
+  test('저장이 막혔거나 저장된 것이 이상해도 처음부터 할 수 있다', async () => {
+    for (const odd of ['throw', '{', 'null', '5', '{"rooms":"x"}', JSON.stringify({ rooms: present.join(), hash: '', index: 99, results: [], hints: 0, shown: 0, at: 1 }), JSON.stringify({ rooms: present.join(), hash: '', index: 1, results: ['x'], hints: -1, shown: 9, at: 'x' })]) {
+      const page = await openPage();
+      await page.cdp('Page.addScriptToEvaluateOnNewDocument', { source: odd === 'throw' ? `Object.defineProperty(window, 'sessionStorage', { get() { throw new Error('막힘'); } })` : `sessionStorage['room-escape-minigame/run'] = ${JSON.stringify(odd)}` });
+      await reload(page);
+      check(await page.evaluate('!!document.querySelector(".is-start")'), `${odd}: 시작 화면이 아닙니다`);
+      await page.click('.exit-button');
+      await page.click('.hint-button');
+      await solve(page, present[0]);
+      check(page.problems.length === 0, page.problems.join());
+      await page.close();
+    }
+    return openPage();
+  });
+
   test('4번 방의 글이 확인과 취소를 같은 뜻이라고 하지 않는다', async () => {
     const page = await openPage();
     const words = await page.evaluate(`(() => { const { why } = Escape.rooms.find((r) => r.id === 'confirm'); return [why.en, why.ko, HINTS.confirm[0].en, HINTS.confirm[0].ko]; })()`);
     for (const one of words) check(!/the same thing|같은 뜻|뜻은 늘 같/.test(one), one);
+    return page;
+  });
+
+  test('"처음부터 다시"와 "방 처음부터" 뒤에 초점이 제목으로 간다', async () => {
+    const page = await openPage({ width: 360 });
+    await page.click('.exit-button');
+    await page.evaluate(`document.querySelector('.restart-button').focus()`);
+    await page.key('Enter', 13, '\r');
+    check(await page.evaluate('document.activeElement.className') === 'room-title', `방을 다시 시작한 뒤 초점이 ${await page.evaluate('document.activeElement.className')}`);
+    for (const id of present) { await solve(page, id); await page.click('.exit-button'); }
+    await page.evaluate(`document.querySelector('.exit-button').focus()`);
+    await page.key('Enter', 13, '\r');
+    check(await page.evaluate('document.activeElement.className') === 'cover-title', `다시 시작한 뒤 초점이 "${await page.evaluate('document.activeElement.className')}"`);
     return page;
   });
 
