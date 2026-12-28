@@ -809,6 +809,16 @@ if (!only) {
     return page;
   });
 
+  test('방의 수를 적은 글이 실제 방 수와 같다', async () => {
+    const count = [['one', '한'], ['two', '두'], ['three', '세'], ['four', '네'], ['five', '다섯'], ['six', '여섯'], ['seven', '일곱'], ['eight', '여덟'], ['nine', '아홉']][ids.length - 1];
+    const read = (file) => readFileSync(path.join(ROOT, file), 'utf8');
+    for (const [text, found, all] of [[read('README.md'), /\b(\w+) small rooms/gi, 1], [read('README.ko.md'), /방 (\S+) 개가/g, 1], [read('index.html'), /\b(\w+) (?:small|lit) rooms/gi, 3]]) {
+      const words = [...text.matchAll(found)].map(([, word]) => word.toLowerCase());
+      check(words.length === all && words.every((word) => count.includes(word)), `방의 수가 다릅니다: ${words}`);
+    }
+    return openPage();
+  });
+
   test('틀: 나간 방만 불이 꺼지고 마지막은 새벽이다', async () => {
     const page = await openPage();
     await page.evaluate(`(() => {

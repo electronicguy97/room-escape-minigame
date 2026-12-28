@@ -2,7 +2,7 @@
 
 **English** | [한국어](README.ko.md)
 
-Seven small rooms, each with one easy thing to do and a screen that gets in the way. One has an OK button that runs from your mouse. Another has switches that won't tell you whether they are on. Get out of a room and its light goes off in the building.
+Eight small rooms, each with one easy thing to do and a screen that gets in the way. One has an OK button that runs from your mouse. Another has switches that won't tell you whether they are on. Get out of a room and its light goes off in the building.
 
 It takes a few minutes. The game opens in English, and the **English / 한국어** button at the top changes the language at any point without losing your place.
 
@@ -48,7 +48,7 @@ node tests/run.mjs runaway     # one room
 node tests/run.mjs --lang ko   # one language
 ```
 
-The tests run in Chrome or Edge. It was also played through once in Firefox and in WebKit, the engine behind Safari, on a Windows PC, at phone sizes with imitated touch. It has not been tried on a real phone or with a real screen reader.
+The tests run in Chrome or Edge. Rooms 1 to 7 were also played through once in Firefox and in WebKit, the engine behind Safari, on a Windows PC, at phone sizes with imitated touch. The game has not been tried on a real phone or with a real screen reader.
 
 ## Credits and license
 
