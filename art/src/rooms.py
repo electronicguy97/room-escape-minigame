@@ -1,4 +1,4 @@
-"""The seven rooms, 400x200 cells each. Every flag changes one thing, so build.py can cut it out as a sprite."""
+"""The eight rooms, 400x200 cells each. Every flag changes one thing, so build.py can cut it out as a sprite."""
 from px import *
 import px
 def new(amb=.17): px.size(200); return C(amb)
@@ -255,6 +255,53 @@ def form(eyes='look',tilt=0):
     c.blob(176,146,13,13,'metal',.3,18); c.blob(176,146,11,11,'paper',.9,18,flat=2); [c.px([(round(176+9*math.sin(a)),round(146-9*math.cos(a)))],'dkwood',0,e=1) for a in [i*math.pi/5 for i in range(-4,5)]]
     a=-2.4+tilt*1.2; c.line(176,146,176+7*math.sin(a),146-7*math.cos(a),'red',0,1,e=4); c.blob(176,146,1.4,1.4,'dkwood',0,e=0)
     pool(c,180,110,110,60,1.0,60,90); c.light(200,10,70,170,.75); pool(c,200,170,190,40,.5,90,110); return c.out()
+# ------------------------------------------------------------------ 8
+def sofa(c,x0,x1,y,mat='yellow',seats=2):
+    """Front view, feet at y; the arms are part of the width."""
+    w=x1-x0; c.shell((x0+x1)/2,y,w/2+8,4.6,.4); c.shadow(c.mask([(x1,y-26),(x1+6,y-20),(x1+6,y-2),(x1,y-2)]),.6)
+    for x in (x0+4,x1-8): c.rect(x,y-3,4,3,'dkwood',-.6,z=9)
+    s=(w-14)//seats
+    c.rect(x0+5,y-37,w-10,24,mat,-.5,z=8,edge=.9)
+    for i in range(seats): X=x0+7+i*s; c.rect(X,y-36,s-1,19,mat,0,z=9,edge=.8); c.px([(X,y-36),(X+s-2,y-36)],mat,-1.6,z=9); c.px([(X+s//2,y-28)],mat,-1.8,z=9)
+    c.poly([(x0+8,y-19),(x1-9,y-19),(x1-7,y-13),(x0+6,y-13)],mat,.3,FL,14); c.rect(x0+6,y-13,w-12,10,mat,-.5,z=14); c.rect(x0+6,y-13,w-12,1,mat,1,z=15); c.rect(x0+6,y-8,w-12,1,mat,-1.4,z=14)
+    for i in range(1,seats): c.rect(x0+6+i*s,y-19,1,11,mat,-1.6,z=15)
+    for x in (x0,x1-9): c.rect(x,y-23,9,20,mat,-.1,z=16,edge=.8); c.blob(x+4,y-23,4.8,3.6,mat,.6,17)
+def away(door='shut',lamp=0):
+    """The lounge nobody looks after. lamp: 0 off, 1 in use, 2 empty."""
+    c=new(.18); F=122; paper(c,14,F,'white',1); c.b[14:F]-=1.3; beam(c); skirting(c,F,94,'wood'); boards(c,F,'floor',110,20,26.)
+    # the way out, with the lamp that says whether the lounge is in use
+    globals()['door'](c,16,36,36,F-36,'teal')
+    if door=='ajar': # night on the roof behind it
+        c.rect(16,36,36,F-36,'blue',0,e=1)
+        for j in range(F-36): c.rect(16,36+j,36,1,'blue',0,e=1+1.4*j/(F-36))
+        [c.px([(28+(i*7)%23,39+(i*17)%44)],'white',0,e=(6,4)[i%2]) for i in range(9)]
+        c.rect(16,F-20,36,20,'blue',0,e=0); c.rect(16,F-21,36,1,'metal',0,e=2); [c.rect(18+i*8,F-20,1,16,'metal',0,e=2) for i in range(4)]; c.rect(16,F-4,36,4,'metal',0,e=3)
+        c.poly([(16,36),(26,41),(26,F+4),(16,F)],'teal',-.2,z=6); c.line(26,41,26,F+4,'teal',1.2,1,7); c.poly([(18,43),(24,46),(24,70),(18,68)],'teal',-1.1,z=7); c.poly([(18,80),(24,82),(24,F-3),(18,F-6)],'teal',-1.1,z=7); c.blob(23,81,1.6,1.8,'yellow',.8,9)
+    c.rect(24,20,20,9,'dkwood',-.6,z=6,edge=.8); on=('metal','red','green')[lamp]
+    c.rect(26,22,16,5,on,0,e=(1,4,5)[lamp]); c.rect(27,22,14,1,on,0,e=(2,5,6)[lamp])
+    yy,xx=G(); near=np.clip(1.3-np.hypot(xx-34,yy-70)/80,0,1) # what changes stays by the door
+    if lamp: c.light(34,24,16,26,(0,.5,.8)[lamp],near)
+    # self-service screen on the wall: an eye and three keys
+    c.shadow(c.mask([(64,58),(85,58),(85,88),(64,88)]),.6); c.rect(62,55,21,31,'metal',.2,z=6,edge=.9); c.rect(64,57,17,14,'dkwood',0,e=0)
+    c.blob(72,64,4.4,4.4,'teal',0,7,e=4 if lamp==1 else 2); c.blob(72,64,1.8,1.8,'white',0,7,e=6 if lamp==1 else 3)
+    [c.rect(65+i*5,75,4,3,m,.5,z=7) for i,m in enumerate(('red','yellow','green'))]; c.rect(66,81,13,2,'dkwood',0,e=0)
+    frame(c,92,36,34,24,'blue',0); frame(c,133,39,18,20,'orange',1); c.blob(142,48,4,5,'red',.6,3); c.rect(138,54,9,1,'dkwood',0,z=3)
+    # counter nobody stands behind: coffee machine, bell and the cap that was left there
+    clock(c,178,33,9); counter(c,162,206,88,F+10,'wood')
+    c.rect(166,63,19,25,'metal',.2,z=17,edge=.9); c.rect(169,66,13,5,'teal',0,e=3); c.px([(170,68),(172,68)],'white',0,e=6); c.rect(169,74,13,11,'dkwood',0,e=0); c.rect(173,74,5,3,'metal',.6,z=18); c.rect(172,80,6,5,'paper',.8,z=18,edge=.6); c.rect(168,85,15,2,'metal',1,z=18)
+    c.rect(189,82,14,4,'blue',.6,z=18,edge=.6); c.blob(195,82,6,4.4,'blue',.4,18,clip=lambda x,y:y<83); c.rect(200,85,7,2,'blue',-.2,z=19)
+    # sofa, cushions and the low table with a cup that is still warm
+    c.poly([(66,F+20),(164,F+20),(176,F+50),(54,F+50)],'purple',-.1,FL,1); c.poly([(70,F+22),(160,F+22),(170,F+47),(60,F+47)],'orange',-.3,FL,1); c.poly([(72,F+24),(158,F+24),(166,F+45),(64,F+45)],'purple',.1,FL,1)
+    sofa(c,68,154,F+17,'red'); c.poly([(80,F-14),(92,F-18),(96,F-5),(84,F-2)],'yellow',.3,z=18); c.line(80,F-14,92,F-18,'yellow',1.3,1,18); c.poly([(131,F-17),(143,F-13),(139,F-2),(127,F-6)],'white',-.2,z=18); c.line(131,F-17,143,F-13,'white',1,1,18)
+    T=F+28; c.shell(112,T+15,36,4,.4); [c.rect(x,T+3,3,11,'dkwood',.3,z=20,edge=.5) for x in (84,138)]; c.poly([(84,T-6),(138,T-6),(144,T),(78,T)],'wood',.3,FL,20); c.rect(78,T,67,4,'wood',.2,z=22); c.rect(78,T,67,1,'wood',1.5,z=22); c.rect(78,T+3,67,1,'wood',-1.2,z=22)
+    c.rect(118,T-10,8,7,'white',.6,z=24,edge=.7); c.rect(126,T-9,2,4,'white',-.2,z=24); c.rect(119,T-10,6,1,'dkwood',0,z=24); [c.px([(120+q*4+round(1.3*math.sin(j*1.1+q)),T-13-j)],'white',0,e=4 if j<4 else 3) for q in range(2) for j in range(7)]
+    c.poly([(88,T-5),(102,T-5),(100,T-2),(85,T-2)],'red',.4,FL,23); c.poly([(92,T-7),(106,T-7),(104,T-4),(90,T-4)],'teal',.6,FL,24); c.rect(94,T-6,6,1,'white',.4,z=24)
+    plant(c,57,F+8,1.1)
+    # the far end: armchair, reading lamp and a rack of papers
+    window(c,330,28,42,38,'purple'); sofa(c,268,306,F+15,'red',1); plant(c,322,F+7,1.2)
+    c.shell(252,F+12,9,2.4,.5); c.rect(251,F-44,2,55,'metal',.4,z=9); c.rect(246,F+10,12,2,'metal',.6,z=9); c.poly([(247,F-56),(257,F-56),(262,F-44),(242,F-44)],'orange',.8,z=20); c.rect(244,F-43,17,1,'yellow',0,e=6)
+    c.rect(352,F-32,34,42,'dkwood',-.2,z=9,edge=.8); [(c.rect(354,F-28+i*13,30,9,'dkwood',-1.4,z=8),[c.rect(355+q*10,F-29+i*13,8,9,('paper','red','blue','teal','orange')[(q+i*2)%5],-.1,z=10,edge=.7) for q in range(3)],c.rect(353,F-20+i*13,32,3,'wood',.4,z=11)) for i in range(3)]; c.shell(369,F+11,20,3,.5)
+    pendant(c,112,3,'teal',.8,80); pool(c,112,F+34,70,30,.9,60,80); c.light(184,60,50,60,.4); c.light(34,60,50,50,.35 if door=='shut' else .7,near); c.light(252,F-36,30,40,.6,np.clip((yy-F+48)/8,0,1)); pool(c,290,150,120,60,.5,90,110); return c.out()
 def item(name):
     """One piece of luggage, 30x30 cells, standing on row 29."""
     c=new(.44); x,y=60,89

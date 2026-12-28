@@ -49,6 +49,7 @@ for q in ('hall','fan','floor','speaker'): cut('switch/'+q,b,R.switch(**{q:1}));
 b=R.form(); add('form',b); cut('form/eyes-down',b,R.form('down'))
 for i in range(1,5): cut(f'form/dial-{i}',b,R.form(tilt=i))
 for q in ('umbrella','plant','cat','glove','books','radio','kettle'): add('form/'+q,R.item(q))
+b=R.away(); add('away',b); cut('away/busy',b,R.away(lamp=1)); cut('away/gone',b,R.away('ajar',2))
 import building as B
 b=B.building(); add('building',b); add('building/dawn',B.building(dawn=True))
 for q in B.ORDER: cut('building/off-'+q,b,B.building(off=(q,)))
@@ -59,7 +60,7 @@ print(len(OUT),'pictures',sum(len(v[4]) for v in OUT.values())//1024,'KB')
 for k,v in OUT.items():
     if '/' in k: print(k,v[:4])
 if len(sys.argv)>1:
-    for n in ('runaway','consent','disguise','confirm','progress','switch','form','building'):
+    for n in ('runaway','consent','disguise','confirm','progress','switch','form','away','building'):
         im=KEEP[n][2].convert('RGBA'); 
         for k,(x,y,i) in KEEP.items():
             if k.startswith(n+'/') and k in ('consent/first','consent/sale','consent/boss','consent/vote','consent/cat','disguise/mat-loose','disguise/eyes-down','confirm/lamp-1','confirm/lamp-2','confirm/eyes-shut','progress/stack-3','switch/fan','switch/speaker','switch/floor','switch/look-fan','form/dial-2'): im.alpha_composite(i.convert('RGBA'),(x,y))

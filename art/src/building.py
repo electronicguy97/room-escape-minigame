@@ -1,7 +1,7 @@
 import px
 px.size(234)
 from px import *
-ORDER=['runaway','consent','confirm','disguise','progress','switch','form']
+ORDER=['runaway','consent','confirm','disguise','progress','switch','form','away']
 def building(off=(),dawn=False):
     c=C(.20); G=206; rnd=random.Random(5)
     # night sky, moon, stars, two ranks of rooftops
@@ -25,7 +25,7 @@ def building(off=(),dawn=False):
         for i in range(5,w-7,11):
             for j in range(9,h-10,13):
                 l=rnd.random()<.28; c.rect(x+i,y+j,6,7,'orange' if l else 'blue',0,e=3 if l else 1); c.rect(x+i+3,y+j,1,7,'blue',0,e=0)
-    # building shell. three rooms per floor and one on the roof
+    # building shell. three rooms per floor and two on the roof
     BX,CW,WL=170,70,4; FLR=[(104,46),(154,48)]; BW=CW*3+WL
     def bricks(x,y,w,h):
         c.rect(x,y,w,h,'brick',-.2)
@@ -38,7 +38,7 @@ def building(off=(),dawn=False):
     c.rect(BX-10,90,BW+20,5,'metal',-.2,z=4,edge=.8); solid(BX-10,90,BW+20,5)
     bricks(BX-6,80,BW+12,10); solid(BX-6,80,BW+12,10); c.rect(BX-8,78,BW+16,3,'metal',.4,z=4,edge=.6); solid(BX-8,78,BW+16,3)
     cells=[(BX+WL+i*CW,y,CW-WL,h) for y,h in ((98,46),(150,G-150))for i in range(3)]
-    top=(BX+118,36,72,42)
+    top=(BX+118,36,72,42); lounge=(BX+5,43,60,35)
     def cell(x,y,w,h,wall,floor='floor',pat=0):
         id_=ORDER[len(CELLK)]
         c.rect(x-2,y-2,w+4,h+4,'dkwood',.2,z=6,edge=.6); c.rect(x,y,w,h,wall,0,z=0)
@@ -90,12 +90,18 @@ def building(off=(),dawn=False):
     q=top; c.rect(q[0]-5,q[1]-7,q[2]+10,q[3]+7,'brick',-.3); solid(q[0]-5,q[1]-7,q[2]+10,q[3]+7); c.rect(q[0]-9,q[1]-9,q[2]+18,4,'metal',.2,z=5,edge=.8); solid(q[0]-9,q[1]-9,q[2]+18,4)
     k=cell(*q,'yellow',pat=1); door(q[0]+5,f(q),'teal',26,14); c.rect(q[0]+27,f(q)-3,24,5,'metal',.4,z=9,edge=.8); c.rect(q[0]+37,f(q)-20,3,17,'metal',.1,z=8); c.blob(q[0]+38,f(q)-22,6.5,6.5,'white',.6,9); c.line(q[0]+38,f(q)-22,q[0]+42,f(q)-25,'red',0,1,e=3)
     ux=q[0]+61; c.rect(ux-3,f(q)-10,8,12,'blue',.2,z=9,edge=.8); c.line(ux,f(q)-10,ux-2,f(q)-24,'red',.5,3,8); c.line(ux-2,f(q)-24,ux-5,f(q)-26,'dkwood',.6,1,8); c.line(ux+3,f(q)-10,ux+5,f(q)-20,'green',.6,2,8); lamp(q[0]+30,q[1],3,k,1.4,'orange')
-    # roof: washing, tank, aerial
-    rx=BX+4; c.rect(rx+2,50,1,28,'metal',.6); c.rect(rx+72,50,1,28,'metal',.6); solid(rx+2,50,1,28); solid(rx+72,50,1,28)
-    for i in range(71): y=52+round(3*math.sin(i/70*math.pi)); c.px([(rx+2+i,y)],'white',-.6); solid(rx+2+i,y,1,1)
-    for x,w,h,m in ((8,13,16,'white'),(25,9,11,'red'),(38,14,18,'blue'),(56,10,12,'yellow')):
-        for i in range(w): y0=52+round(3*math.sin((x+i)/70*math.pi)); hh=h-(1 if i%5==2 else 0); c.rect(rx+x+i,y0,1,hh,m,(-.4,.2,.5,.1,-.2)[i%5],z=3); solid(rx+x+i,y0,1,hh)
-    c.rect(rx+88,56,20,22,'blue',-.2,z=6,edge=.8); [c.rect(rx+88,61+i*6,20,1,'blue',-1.2) for i in range(3)]; solid(rx+88,56,20,22); c.rect(rx+86,54,24,3,'blue',.6,z=6); solid(rx+86,54,24,3)
+    # 8 the lounge on the roof that nobody looks after: sofa, coffee machine, lamp
+    q=lounge; c.rect(q[0]-5,q[1]-7,q[2]+10,q[3]+7,'brick',-.3); solid(q[0]-5,q[1]-7,q[2]+10,q[3]+7); c.rect(q[0]-8,q[1]-9,q[2]+16,4,'metal',.2,z=5,edge=.8); solid(q[0]-8,q[1]-9,q[2]+16,4)
+    k=cell(*q,'white',pat=0); door(q[0]+4,f(q),'teal',22,12); c.rect(q[0]+6,q[1]+3,8,2,'red',0,e=4)
+    c.rect(q[0]+25,q[1]+9,12,8,'wood',-.6,z=2,edge=.6); c.rect(q[0]+26,q[1]+10,10,6,'blue',0,e=4); c.rect(q[0]+26,q[1]+14,10,2,'green',0,e=3); c.rect(q[0]+29,q[1]+13,3,1,'green',0,e=3)
+    sx=q[0]+20; c.shell(sx+11,f(q)+3,13,1.6,.5); c.rect(sx+1,f(q)-11,20,9,'red',-.2,z=8,edge=.9); c.rect(sx+11,f(q)-10,1,6,'red',-1.4,z=8); c.rect(sx,f(q)-4,22,6,'red',.4,z=9,edge=.8); c.rect(sx-1,f(q)-7,3,9,'red',.6,z=10,edge=.6); c.rect(sx+20,f(q)-7,3,9,'red',.3,z=10,edge=.6)
+    c.rect(q[0]+45,f(q)-8,13,10,'wood',0,z=9,edge=.9); c.rect(q[0]+44,f(q)-9,15,2,'wood',1.4,z=10); c.rect(q[0]+47,f(q)-16,7,7,'metal',.6,z=10,edge=.8); c.rect(q[0]+49,f(q)-13,3,3,'dkwood',0,e=0); c.rect(q[0]+55,f(q)-11,3,2,'blue',.8,z=11); lamp(q[0]+31,q[1],1,k,1.15,'teal',26)
+    # roof: washing between the two rooms, tank on the lounge, aerial
+    rx=q[0]+q[2]+5; n=top[0]-5-rx
+    for i in range(n): y=50+round(4*math.sin(i/(n-1)*math.pi)); c.px([(rx+i,y)],'white',-.6); solid(rx+i,y,1,1)
+    for x,w,h,m in ((5,10,15,'white'),(18,8,11,'yellow'),(29,10,17,'blue')):
+        for i in range(w): y0=50+round(4*math.sin((x+i)/(n-1)*math.pi)); hh=h-(1 if i%5==2 else 0); c.rect(rx+x+i,y0,1,hh,m,(-.4,.2,.5,.1,-.2)[i%5],z=3); solid(rx+x+i,y0,1,hh)
+    tx=q[0]+6; [(c.rect(tx+i,31,2,3,'metal',0,z=5),solid(tx+i,31,2,3)) for i in (2,16)]; c.rect(tx,22,20,9,'blue',-.2,z=6,edge=.8); c.rect(tx,26,20,1,'blue',-1.2); solid(tx,22,20,9); c.rect(tx-2,20,24,3,'blue',.6,z=6); solid(tx-2,20,24,3)
     ax=top[0]+58; c.rect(ax,10,1,18,'metal',.4); solid(ax,10,1,18); [ (c.rect(ax-6+i,12+i*3,13-2*i,1,'metal',.4), solid(ax-6+i,12+i*3,13-2*i,1)) for i in range(3)]
     # the street and lamp post
     c.rect(0,G,W,8,'metal',-.6,FL); [c.rect(x,G,1,8,'metal',-1.4) for x in range(3,W,17)]; c.rect(0,G,W,1,'metal',.7); c.rect(0,G+8,W,H-G-8,'wall2',-1.0,FL); c.rect(0,G+8,W,2,'wall2',-2); solid(0,G,W,H-G)
