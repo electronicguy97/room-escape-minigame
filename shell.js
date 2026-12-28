@@ -264,7 +264,7 @@
     const opens = performance.now() + MOMENT_MS;
     let early; // the press under way came too soon
     node.addEventListener('pointerdown', () => { early = performance.now() < opens; });
-    node.addEventListener('keydown', ({ repeat }) => { early = repeat ? early ?? true : performance.now() < opens; });
+    node.addEventListener('keydown', ({ key, repeat }) => { if (key === 'Enter' || key === ' ') early = repeat ? early ?? true : performance.now() < opens; });
     return () => {
       const tooSoon = early || performance.now() < opens;
       early = undefined;

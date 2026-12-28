@@ -1247,6 +1247,9 @@ if (!only || only === 'away') {
       await page.noSideScroll(`${width}x${height}`);
       if (shotDir) await sleep(400); // it comes in three steps
       await page.shot(`away-${width}x${height}-notice`);
+      await page.evaluate(`document.querySelector('.stay').focus()`);
+      await page.key('Enter', 13, '\r');
+      check(await page.evaluate('document.activeElement.matches(".leave")') && await seen('.leave') && await seen('.reply'), `${width}x${height}: 안내를 닫은 뒤 초점이 간 버튼이나 글이 화면 밖에 있습니다`);
       await page.close();
     }
     return enter();
@@ -1333,7 +1336,17 @@ if (!only || only === 'away') {
     await page.evaluate('late(600)');
     await page.click('.exit-button'); // a click with no key or finger before it
     check(await page.evaluate('!!document.querySelector(".is-ending")'), '눌리지 않습니다');
-    return page;
+    await page.close();
+
+    const other = await enter();
+    await other.click('.leave');
+    await pass(other, 7000);
+    await pass(other, 10000);
+    await other.key('Shift', 16); // a key that presses nothing
+    await other.evaluate('late(600)');
+    await other.click('.exit-button');
+    check(await other.evaluate('!!document.querySelector(".is-ending")'), '다른 키를 누른 뒤에는 눌리지 않습니다');
+    return other;
   });
 
   test('away: 처음부터 다시 하거나 새로고침하면 재지 않는 상태로 돌아간다', async () => {

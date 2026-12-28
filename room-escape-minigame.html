@@ -914,7 +914,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     const opens = performance.now() + MOMENT_MS;
     let early; // the press under way came too soon
     node.addEventListener('pointerdown', () => { early = performance.now() < opens; });
-    node.addEventListener('keydown', ({ repeat }) => { early = repeat ? early ?? true : performance.now() < opens; });
+    node.addEventListener('keydown', ({ key, repeat }) => { if (key === 'Enter' || key === ' ') early = repeat ? early ?? true : performance.now() < opens; });
     return () => {
       const tooSoon = early || performance.now() < opens;
       early = undefined;
@@ -2372,7 +2372,10 @@ window.HINTS = {
         Lang.tell(find('.reply'), WORDS.replies[name]);
         if (presses === PATIENCE) Lang.text(find('.more'), WORDS.more);
         find('.screen').scrollIntoView({ block: 'nearest' }); // on a phone it can be under the edge
-        if (held) find('.leave').focus({ preventScroll: true });
+        if (held) {
+          find('.leave').focus({ preventScroll: true });
+          find('.leave').scrollIntoView({ block: 'nearest' });
+        }
       }
 
       const onKey = ({ key }) => { if (key === 'Escape' && state === 'asking') press('stay'); };

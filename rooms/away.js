@@ -114,7 +114,10 @@
         Lang.tell(find('.reply'), WORDS.replies[name]);
         if (presses === PATIENCE) Lang.text(find('.more'), WORDS.more);
         find('.screen').scrollIntoView({ block: 'nearest' }); // on a phone it can be under the edge
-        if (held) find('.leave').focus({ preventScroll: true });
+        if (held) {
+          find('.leave').focus({ preventScroll: true });
+          find('.leave').scrollIntoView({ block: 'nearest' });
+        }
       }
 
       const onKey = ({ key }) => { if (key === 'Escape' && state === 'asking') press('stay'); };
