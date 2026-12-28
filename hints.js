@@ -35,4 +35,9 @@ window.HINTS = {
     { en: 'Press a piece of luggage to put it on the scale. Each time you hand in the form, you find out one more rule.', ko: '짐을 눌러 저울에 올리고 서류를 내면 조건이 하나씩 나옵니다.' },
     { en: 'Put only the plant, the radio and the kettle on the scale, then hand in the form.', ko: '화분, 라디오, 주전자만 저울에 올리고 서류를 내세요.' },
   ],
+  away: [
+    { en: 'Who does this lounge let out? Read what it says when you press Leave.', ko: '이 라운지는 누구를 내보내나요? 나가기를 눌렀을 때 나오는 글을 읽으세요.' },
+    { en: 'Each time you press a button in the room, the lounge thinks you\'re still using it.', ko: '방 안의 버튼을 누를 때마다 라운지는 아직 이용 중인 줄 압니다.' },
+    { en: 'Press Leave once, then don\'t touch any button in the room until you\'re out.', ko: '나가기를 한 번 누른 뒤, 나갈 때까지 방 안의 버튼을 누르지 마세요.' },
+  ],
 };

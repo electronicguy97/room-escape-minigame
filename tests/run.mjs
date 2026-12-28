@@ -98,6 +98,22 @@ const GUARD = `(() => {
   addEventListener('load', look);
 })()`;
 
+// A clock the tests can move: pass(ms) goes through the time at once, with every tick a room asked for on the way.
+// late(ms) lets the time go by without a tick, and hold() stops it, so only the tests move it.
+const CLOCK = `{
+  const { setInterval: start, clearInterval: stop } = window;
+  const real = performance.now.bind(performance);
+  const ticks = new Map();
+  let skew = 0;
+  let held = null;
+  performance.now = () => held ?? real() + skew;
+  window.setInterval = (run, ms) => { const id = start(run, ms); ticks.set(id, run); return id; };
+  window.clearInterval = (id) => { stop(id); ticks.delete(id); };
+  window.hold = () => { held = Math.round(performance.now()); };
+  window.late = (ms) => { if (held === null) skew += ms; else held += ms; };
+  window.pass = (ms) => { for (let gone = 0; gone < ms; gone += 50) { late(50); for (const run of [...ticks.values()]) run(); } };
+}`;
+
 // Finds a text that leaves the screen or its box, and texts or buttons that lie over each other.
 const CROWDED = `(() => {
   const BOX = 'button, .price-tag, .panel, .cover-box, .cleared-box, .frame-top, .frame-foot';
@@ -158,9 +174,10 @@ async function openPage({ width = 1000, height = 800, hash = '', touch = false, 
     cdp('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: false }),
     ...(touch ? [cdp('Emulation.setTouchEmulationEnabled', { enabled: true })] : [])]);
   const choose = lang ? `localStorage.setItem('room-escape-minigame/lang', '${lang}');` : '';
-  await cdp('Page.addScriptToEvaluateOnNewDocument', { source: `if (location.protocol === 'file:') { ${choose} ${GUARD} }` });
+  await cdp('Page.addScriptToEvaluateOnNewDocument', { source: `if (location.protocol === 'file:') { ${choose} ${CLOCK} ${GUARD} }` });
   await cdp('Page.navigate', { url: INDEX + hash });
   await load;
+  if (hash === '#away') await cdp('Runtime.evaluate', { expression: 'hold()' });
 
   async function evaluate(expression) {
     const { result, exceptionDetails } = await cdp('Runtime.evaluate', { expression, awaitPromise: true, returnByValue: true, userGesture: true });
@@ -226,6 +243,7 @@ async function solve(page, id) {
     (async () => Escape.rooms.find((r) => r.id === ${JSON.stringify(id)}).solve(document.querySelector('.stage')))(),
     new Promise((_, no) => setTimeout(() => no(new Error('solve가 30초 안에 끝나지 않습니다')), 30000)),
   ])`);
+  if (id === 'away') await page.evaluate('pass(18000)'); // this room is left by waiting
   await page.until(CLEARED, 'solve가 끝났는데 방을 나오지 못했습니다');
 }
 
@@ -675,7 +693,7 @@ if (!only) {
   });
 
   test('같은 실패를 되풀이해도 낭독기에 알릴 글이 다시 바뀐다', async () => {
-    for (const [id, press, where] of [['consent', '.stage .btn', '.status'], ['disguise', '.door-art', '.spoken'], ['switch', '.leave', '.goal'], ['form', '.weight', '.spoken']]) {
+    for (const [id, press, where] of [['consent', '.stage .btn', '.status'], ['disguise', '.door-art', '.spoken'], ['switch', '.leave', '.goal'], ['form', '.weight', '.spoken'], ['away', '.leave', '.reply']]) {
       const page = await openPage({ hash: `#${id}` });
       await page.click(press);
       const [words, count] = await page.evaluate(`(async () => {
@@ -834,6 +852,294 @@ if (!only || only === 'runaway') {
       return page;
     });
   }
+}
+
+if (!only || only === 'away') {
+  const NOTICE = '!!document.querySelector(".asking").checkVisibility({ visibilityProperty: true })';
+  const asks = (page) => page.evaluate(NOTICE);
+  const seconds = async (page) => Number((await page.text('.asking')).match(/\d+/)?.[0]);
+  const pass = (page, ms) => page.evaluate(`pass(${ms})`);
+  const inRoom = (page) => page.evaluate('!!document.querySelector(".room-away")');
+  const enter = (more) => openPage({ hash: '#away', ...more });
+  const esc = (page) => page.key('Escape', 27);
+
+  test('away: 안 누르면 재지 않고, 무엇을 눌러도 7초에 안내가 뜨고 17초에 나간다', async () => {
+    const page = await enter();
+    await pass(page, 60000);
+    check(await inRoom(page) && !(await asks(page)), '아무것도 안 눌렀는데 시간을 잽니다');
+    await page.close();
+    for (const button of ['.leave', '.longer', '.staff']) {
+      const one = await enter();
+      await one.click(button);
+      await pass(one, 6950);
+      check(!(await asks(one)), `${button}: 7초가 안 됐는데 안내가 떴습니다`);
+      await pass(one, 50);
+      check(await asks(one) && await seconds(one) === 10, `${button}: 7초에 안내가 뜨지 않습니다`);
+      await pass(one, 9950);
+      check(await inRoom(one) && await seconds(one) === 1, `${button}: 17초가 안 됐는데 나갔거나 남은 시간이 틀립니다`);
+      await pass(one, 50);
+      check(await one.evaluate(CLEARED), `${button}: 17초에 나가지 않습니다`);
+      await one.close();
+    }
+    return enter();
+  });
+
+  test('away: 16초에 누르면 처음부터 다시 잰다', async () => {
+    const page = await enter();
+    await page.click('.leave');
+    for (const button of ['.staff', '.stay', '.longer']) {
+      await pass(page, 16000);
+      await page.click(button);
+      check(await inRoom(page) && !(await asks(page)), `${button}: 눌러도 안내가 닫히지 않습니다`);
+      await pass(page, 6950);
+      check(!(await asks(page)), `${button}: 처음부터 다시 재지 않습니다`);
+      await page.click(button);
+    }
+    await pass(page, 16950);
+    check(await inRoom(page), '너무 일찍 나갔습니다');
+    await pass(page, 50);
+    check(await page.evaluate(CLEARED), '17초를 기다려도 나가지 않습니다');
+    return page;
+  });
+
+  test('away: 다섯 번째 누름부터 한 줄이 더 붙고, 안내의 버튼과 Esc도 센다', async () => {
+    const more = say('Every press tells the lounge you\'re still using it.', '누르실 때마다 아직 이용 중인 것으로 칩니다.');
+    const page = await enter();
+    for (const [i, button] of ['.leave', '.longer', '.staff', '.leave', '.staff'].entries()) {
+      check(await page.text('.more') === '', `${i}번 눌렀는데 벌써 붙습니다`);
+      await page.click(button);
+    }
+    check(await page.text('.more') === more, '다섯 번째에 붙지 않습니다');
+    await page.click('.leave');
+    check(await page.text('.more') === more, '여섯 번째에 사라집니다');
+    await page.click('.restart-button');
+    check(await page.text('.more') === '', '방을 다시 시작해도 남습니다');
+    await page.click('.leave'); // 1
+    await pass(page, 7000);
+    await page.click('.stay'); // 2
+    await pass(page, 7000);
+    await esc(page); // 3
+    await esc(page); // no notice, so it does not count
+    for (let n = 0; n < 2; n += 1) await page.click('.hint-button');
+    for (const lang of say(['ko', 'en'], ['en', 'ko'])) await page.click(`.lang[lang=${lang}]`);
+    await page.click('.stage .panel');
+    await page.click('.leave'); // 4
+    check(await page.text('.more') === '', '세지 않을 것을 셌습니다');
+    await pass(page, 7000);
+    await esc(page); // 5
+    check(await page.text('.more') === more, '안내의 버튼이나 Esc를 세지 않습니다');
+    return page;
+  });
+
+  test('away: 누른 버튼마다 제 글이 나오고, 안내가 떠도 남아 있다', async () => {
+    const page = await enter();
+    for (const [button, words] of [
+      ['.leave', say('You\'re using the lounge right now. You can only leave when you\'re not using it.', '지금 이용 중이십니다. 이용 중인 분은 내보내 드릴 수 없습니다.')],
+      ['.longer', say('We\'ve added 30 minutes. You seem to like it here.', '30분 늘려 드렸습니다. 마음에 드신 것 같아서요.')],
+      ['.staff', say('There\'s no staff here. We\'ve noted that you\'re still around.', '여기는 직원이 없습니다. 아직 계신다고 적어 두었습니다.')],
+      ['.stay', say('Oh, you\'re here. Take your time.', '계셨군요. 편히 계세요.')],
+    ]) {
+      await page.click(button);
+      check(await page.text('.reply') === words, `${button}: ${await page.text('.reply')}`);
+      await pass(page, 7000);
+      check(await asks(page) && await page.text('.reply') === words, `${button}: 안내가 뜨자 앞의 글이 사라집니다`);
+    }
+    return page;
+  });
+
+  test('away: Esc는 안내가 떠 있을 때만 다시 재고, 다른 키는 아무 일도 하지 않는다', async () => {
+    const page = await enter();
+    await esc(page);
+    await pass(page, 20000);
+    check(await inRoom(page) && !(await asks(page)) && await page.text('.reply') === '', '누르기 전의 Esc가 시간을 재게 합니다');
+    await page.click('.leave');
+    await pass(page, 5000);
+    await esc(page);
+    await pass(page, 1950);
+    check(!(await asks(page)), '안내가 일찍 떴습니다');
+    await pass(page, 50);
+    check(await asks(page), '안내 전의 Esc가 다시 재게 합니다');
+    await pass(page, 5000);
+    for (const [key, code] of [['a', 65], ['Shift', 16], ['ArrowDown', 40], ['Tab', 9]]) await page.key(key, code);
+    check(await asks(page) && await seconds(page) === 5, '다른 키가 안내를 닫습니다');
+    await esc(page);
+    check(!(await asks(page)) && await page.text('.reply') === say('Oh, you\'re here. Take your time.', '계셨군요. 편히 계세요.'), 'Esc가 "아직 있어요"와 다릅니다');
+    await pass(page, 16950);
+    check(await inRoom(page), 'Esc 뒤에 처음부터 다시 재지 않습니다');
+    await pass(page, 50);
+    check(await page.evaluate(CLEARED), '나가지 않습니다');
+    return page;
+  });
+
+  test('away: 키보드만으로 끝까지 하고, 초점은 안내가 뜰 때 그대로 있다', async () => {
+    const at = (page) => page.evaluate('document.activeElement.className.split(" ").at(-1)');
+    const page = await enter({ width: 360, height: 640 });
+    await page.key('Tab', 9);
+    check(await at(page) === 'leave', `Tab을 누르면 ${await at(page)}`);
+    await page.key('Enter', 13, '\r');
+    check(await page.text('.reply') !== '', 'Enter로 눌리지 않습니다');
+    await page.key('Tab', 9);
+    await page.key('Tab', 9);
+    await page.key(' ', 32, ' ');
+    check(await at(page) === 'staff', `초점이 ${await at(page)}`);
+    await pass(page, 7000);
+    check(await asks(page) && await at(page) === 'staff', '안내가 뜨자 초점이 옮겨 갔습니다');
+    await page.key('Tab', 9);
+    check(await at(page) === 'stay', `안내의 버튼에 닿지 않습니다: ${await at(page)}`);
+    await page.key(' ', 32, ' ');
+    check(!(await asks(page)) && await at(page) === 'leave', `닫힌 뒤 초점이 ${await at(page)}`);
+    await page.key('Tab', 9);
+    await pass(page, 7000);
+    await esc(page);
+    check(!(await asks(page)) && await at(page) === 'longer', `Esc로 닫자 초점이 ${await at(page)}`);
+    await page.key('Tab', 9);
+    await page.key('Tab', 9);
+    check(await at(page) === 'hint-button', `안 뜬 안내의 버튼에 멈춥니다: ${await at(page)}`);
+    await pass(page, 17000);
+    check(await page.evaluate(CLEARED) && await at(page) === 'exit-button', '나간 뒤 초점이 다음 버튼에 없습니다');
+    await page.key('Enter', 13, '\r');
+    check(await page.text('.cover-title') === say('You made it out', '밖으로 나왔습니다'), '키보드로 끝 화면에 가지 못합니다');
+    return page;
+  });
+
+  test('away: 힌트, 언어, 빈 곳, 마우스는 시간을 바꾸지 않고, 언어를 바꾸면 안내와 알림이 함께 바뀐다', async () => {
+    const page = await enter({ width: 1200, height: 700 });
+    const [here, there] = say(['en', 'ko'], ['ko', 'en']);
+    const touch = async () => {
+      await page.click('.hint-button');
+      await page.click(`.lang[lang=${there}]`);
+      await page.click(`.lang[lang=${here}]`);
+      for (const [x, y] of [[300, 300], [90, 250], [1190, 400]]) for (const type of ['mouseMoved', 'mousePressed', 'mouseReleased']) await page.cdp('Input.dispatchMouseEvent', { type, x, y, button: type === 'mouseMoved' ? 'none' : 'left', clickCount: 1 });
+    };
+    await touch();
+    await pass(page, 20000);
+    check(await inRoom(page) && !(await asks(page)), '방 밖의 것을 눌렀는데 재기 시작했습니다');
+    await page.click('.leave');
+    await pass(page, 4000);
+    await touch();
+    await pass(page, 2950);
+    check(!(await asks(page)), '안내가 일찍 떴습니다');
+    await pass(page, 50);
+    check(await asks(page), '시간이 밀렸습니다');
+    await pass(page, 4000);
+    await touch();
+    check(await asks(page) && await seconds(page) === 6, '안내가 닫혔거나 시간이 바뀌었습니다');
+    await page.click(`.lang[lang=${there}]`);
+    const now = await page.evaluate('[".reply", ".asking", ".stay", ".spoken"].map((s) => document.querySelector(s).textContent)');
+    for (const words of now) check(words && /[가-힣]/.test(words) === (there === 'ko'), `언어가 바뀌지 않은 글: "${words}"`);
+    check(now[1].includes('6') && now[3].includes('6'), `바뀐 글의 남은 시간이 틀립니다: ${now}`);
+    await pass(page, 5950);
+    check(await inRoom(page), '언어를 바꾸자 시간이 줄었습니다');
+    await pass(page, 50);
+    check(await page.evaluate(CLEARED), '언어를 바꾸자 시간이 늘었습니다');
+    const screen = () => page.evaluate('document.querySelector(".cleared").innerHTML.replace(/>[^<]+</g, "><")');
+    const before = [await screen(), await page.text('.cleared-why')];
+    await page.click(`.lang[lang=${here}]`);
+    await pass(page, 20000);
+    check(await screen() === before[0] && await page.text('.cleared-why') !== before[1], '나온 뒤 언어를 바꾸자 화면이 달라집니다');
+    return page;
+  });
+
+  test('away: 숨은 탭에서는 멈추고, 돌아오면 이어서 잰다', async () => {
+    const page = await enter();
+    const hide = (hidden) => page.evaluate(`Object.defineProperty(document, 'hidden', { value: ${hidden}, configurable: true }); document.dispatchEvent(new Event('visibilitychange'))`);
+    await page.click('.leave');
+    await pass(page, 3000);
+    await hide(true);
+    await pass(page, 60000);
+    await page.evaluate('late(60000)');
+    await hide(false);
+    check(await inRoom(page) && !(await asks(page)), '숨은 동안 시간이 갔습니다');
+    await pass(page, 3950);
+    check(!(await asks(page)), '돌아오자 안내가 일찍 떴습니다');
+    await pass(page, 50);
+    check(await asks(page), '돌아온 뒤 이어서 재지 않습니다');
+    await pass(page, 4000);
+    await hide(true);
+    await pass(page, 60000);
+    await page.evaluate('late(60000)');
+    await hide(false);
+    check(await asks(page) && await seconds(page) === 6, `안내가 뜬 채 숨은 동안 시간이 갔습니다: ${await seconds(page)}`);
+    await pass(page, 5950);
+    check(await inRoom(page), '돌아오자 일찍 나갔습니다');
+    await pass(page, 50);
+    check(await page.evaluate(CLEARED), '나가지 않습니다');
+    return page;
+  });
+
+  test('away: 늦게 온 누름은 이미 다 된 시간을 되돌리지 못하고, 잠들었다 깨도 안내부터 뜬다', async () => {
+    const page = await enter();
+    await page.click('.leave');
+    await page.evaluate('late(3600000); pass(50)');
+    check(await inRoom(page) && await asks(page) && await seconds(page) >= 9, '안내를 보기 전에 나갔습니다');
+    await page.evaluate(`late(10000); document.querySelector('.stay').click()`);
+    check(await page.evaluate(CLEARED), '시간이 다 됐는데 누름이 먼저입니다');
+    return page;
+  });
+
+  test('away: 낭독기에는 안내가 뜰 때 한 번만 알리고, 찾아가면 지금 남은 초가 읽힌다', async () => {
+    const page = await enter();
+    await page.evaluate(`{ window.said = []; const node = document.querySelector('.spoken');
+      new MutationObserver(() => said.push(node.textContent)).observe(node, { childList: true, characterData: true, subtree: true }); }`);
+    const said = async () => { await sleep(20); return page.evaluate('said.splice(0)'); };
+    const alive = await page.evaluate('[...document.querySelectorAll(".stage [aria-live]")].map((n) => n.contains(document.querySelector(".asking")))');
+    check(alive.length === 2 && !alive.includes(true), '1초마다 바뀌는 글이 알림 자리 안에 있습니다');
+    await page.click('.leave');
+    check((await said()).length === 0, '안내가 뜨기 전에 알립니다');
+    for (let n = 0; n < 2; n += 1) {
+      const numbers = [];
+      await pass(page, 7000);
+      for (let i = 0; i < 9; i += 1) { numbers.push(await seconds(page)); await pass(page, 1000); }
+      check(numbers.join() === '10,9,8,7,6,5,4,3,2', `남은 시간이 ${numbers}`);
+      const heard = await said();
+      check(heard.length === 1 && heard[0].includes('10'), `알림 자리의 글이 ${heard.length}번 바뀌었습니다: ${heard}`);
+      check(await page.text('.asking') === say('It looks like you\'ve gone. We\'ll see you out in 1 second.', '자리를 비우신 것 같습니다. 1초 뒤 밖으로 모십니다.'), await page.text('.asking'));
+      const { nodes } = await page.cdp('Accessibility.getFullAXTree');
+      check(nodes.some((node) => !node.ignored && node.role?.value === 'StaticText' && node.name?.value === say('It looks like you\'ve gone. We\'ll see you out in 1 second.', '자리를 비우신 것 같습니다. 1초 뒤 밖으로 모십니다.')), '찾아가도 지금 남은 초가 읽히지 않습니다');
+      await page.click('.stay');
+      check((await said()).join() === '' && await page.text('.spoken') === '', '닫힌 안내의 알림이 남습니다');
+    }
+    return page;
+  });
+
+  test('away: 안내가 떠도 버튼이 밀리지 않고, 작은 화면에서도 안내와 버튼이 보인다', async () => {
+    for (const [width, height] of [[320, 256], [320, 568], [667, 375], [768, 1024], [1200, 700]]) {
+      const page = await enter({ width, height, touch: width < 1100 });
+      const places = () => page.evaluate('[".leave", ".longer", ".staff", ".hint-button"].map((s) => { const b = document.querySelector(s).getBoundingClientRect(); return [b.left, b.top + scrollY].map(Math.round).join() }).join(" ")');
+      const seen = (selector) => page.evaluate(`(() => { const b = document.querySelector('${selector}').getBoundingClientRect(); return b.top >= 0 && b.bottom <= innerHeight && b.left >= 0 && b.right <= innerWidth; })()`);
+      await page.shot(`away-${width}x${height}-start`);
+      await page.evaluate(`document.querySelector('.leave').scrollIntoView({ block: 'end' })`);
+      for (let n = 0; n < 5; n += 1) await page.click('.leave');
+      const before = await places();
+      check(await seen('.reply') && await seen('.more'), `${width}x${height}: 누른 뒤의 글이 화면 밖에 있습니다`);
+      await page.shot(`away-${width}x${height}-pressed`);
+      await pass(page, 7000);
+      check(await places() === before, `${width}x${height}: 안내가 뜨자 버튼이 밀립니다 (${before} -> ${await places()})`);
+      check(await seen('.asking') && await seen('.stay'), `${width}x${height}: 안내나 그 버튼이 화면 밖에 있습니다`);
+      await page.tidy(`${width}x${height} 안내가 뜬 뒤`);
+      await page.noSideScroll(`${width}x${height}`);
+      if (shotDir) await sleep(400); // it comes in three steps
+      await page.shot(`away-${width}x${height}-notice`);
+      await page.close();
+    }
+    return enter();
+  });
+
+  test('away: 처음부터 다시 하거나 새로고침하면 재지 않는 상태로 돌아간다', async () => {
+    const page = await enter();
+    for (const again of [() => page.click('.restart-button'), async () => {
+      await page.evaluate('window.old = true; location.reload()');
+      await page.until('!window.old && document.readyState === "complete" && !!document.querySelector(".room-away")', '다시 열리지 않습니다');
+    }]) {
+      await page.click('.leave');
+      await pass(page, 12000);
+      check(await asks(page), '안내가 뜨지 않습니다');
+      await again();
+      await pass(page, 60000);
+      check(await inRoom(page) && !(await asks(page)) && await page.text('.reply') === '', '앞에서 재던 시간이 이어집니다');
+    }
+    return page;
+  });
 }
 
 // ---- Run, a few pages at a time

@@ -217,6 +217,7 @@ img { pointer-events: none; }
 .room-progress { --cx: 100; --top: 13; --rows: 160; }
 .room-switch   { --cx: 172; --top: 13; --rows: 137; }
 .room-form     { --cx: 185; --top: 72; --rows: 110; }
+.room-away     { --cx: 100; --top: 13; --rows: 160; }
 
 @media (max-width: 640px) {
   .frame-top { flex-wrap: wrap; padding: 6px 12px; }
@@ -280,6 +281,8 @@ img { pointer-events: none; }
   .room-form     > .over  { --px: 6;   --py: 17; --pw: 388; --ph: 63; }
   .room-form     > .panel { --px: 6;   --py: 92; --pw: 102; --ph: 103; }
   .room-form     > .panel + .panel { --px: 264; --pw: 130; }
+  .room-away     > .panel { --px: 206; --py: 19; --pw: 188; --ph: 82; }
+  .room-away     > .panel + .panel { --py: 108; --ph: 54; }
 }
 
 @media (prefers-reduced-motion: reduce) {
