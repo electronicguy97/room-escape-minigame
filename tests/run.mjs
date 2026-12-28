@@ -571,6 +571,19 @@ if (!only) {
     return page;
   });
 
+  test('Windows 고대비에서 체크칸이 켜진 것과 꺼진 것이 다르게 보인다', async () => {
+    const page = await openPage({ hash: '#consent' });
+    await page.cdp('Emulation.setEmulatedMedia', { features: [{ name: 'forced-colors', value: 'active' }] });
+    const picture = async () => {
+      const [x, y, width, height] = await page.evaluate(`(() => { const b = document.querySelector('[data-id="sale"]').getBoundingClientRect(); return [b.x, b.y, b.width, b.height]; })()`);
+      return (await page.cdp('Page.captureScreenshot', { format: 'png', clip: { x, y, width, height, scale: 1 } })).data;
+    };
+    const on = await picture();
+    await page.evaluate(`{ const box = document.querySelector('[data-id="sale"]'); box.click(); box.blur(); }`);
+    check(await picture() !== on, '똑같이 보입니다');
+    return page;
+  });
+
   test('틀: 나간 방만 불이 꺼지고 마지막은 새벽이다', async () => {
     const page = await openPage();
     await page.evaluate(`(() => {

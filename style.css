@@ -206,6 +206,8 @@ img { pointer-events: none; }
   border: 3px solid var(--ink);
 }
 .check input:checked { background: var(--ink); box-shadow: inset 0 0 0 3px var(--shade-light); }
+/* High contrast takes these colours away: the box of the system then shows whether it is on. */
+@media (forced-colors: active) { .check input { appearance: auto; } }
 
 /* What a phone shows of each picture: middle column, first row, rows */
 .room-runaway  { --cx: 200; --top: 13; --rows: 187; }
