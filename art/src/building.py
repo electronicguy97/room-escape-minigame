@@ -101,7 +101,7 @@ def building(off=(),dawn=False):
     for i in range(n): y=50+round(4*math.sin(i/(n-1)*math.pi)); c.px([(rx+i,y)],'white',-.6); solid(rx+i,y,1,1)
     for x,w,h,m in ((5,10,15,'white'),(18,8,11,'yellow'),(29,10,17,'blue')):
         for i in range(w): y0=50+round(4*math.sin((x+i)/(n-1)*math.pi)); hh=h-(1 if i%5==2 else 0); c.rect(rx+x+i,y0,1,hh,m,(-.4,.2,.5,.1,-.2)[i%5],z=3); solid(rx+x+i,y0,1,hh)
-    tx=q[0]+6; [(c.rect(tx+i,31,2,3,'metal',0,z=5),solid(tx+i,31,2,3)) for i in (2,16)]; c.rect(tx,22,20,9,'blue',-.2,z=6,edge=.8); c.rect(tx,26,20,1,'blue',-1.2); solid(tx,22,20,9); c.rect(tx-2,20,24,3,'blue',.6,z=6); solid(tx-2,20,24,3)
+    tx=q[0]+6; [(c.rect(tx+i,31,2,3,'metal',0,e=1 if dawn else 3),solid(tx+i,31,2,3)) for i in (2,16)]; c.rect(tx+2,32,16,1,'metal',0,e=1 if dawn else 2); solid(tx+2,32,16,1); c.rect(tx,22,20,9,'blue',-.2,z=6,edge=.8); c.rect(tx,26,20,1,'blue',-1.2); solid(tx,22,20,9); c.rect(tx-2,20,24,3,'blue',.6,z=6); solid(tx-2,20,24,3)
     ax=top[0]+58; c.rect(ax,10,1,18,'metal',.4); solid(ax,10,1,18); [ (c.rect(ax-6+i,12+i*3,13-2*i,1,'metal',.4), solid(ax-6+i,12+i*3,13-2*i,1)) for i in range(3)]
     # the street and lamp post
     c.rect(0,G,W,8,'metal',-.6,FL); [c.rect(x,G,1,8,'metal',-1.4) for x in range(3,W,17)]; c.rect(0,G,W,1,'metal',.7); c.rect(0,G+8,W,H-G-8,'wall2',-1.0,FL); c.rect(0,G+8,W,2,'wall2',-2); solid(0,G,W,H-G)
