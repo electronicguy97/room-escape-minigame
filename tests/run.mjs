@@ -690,6 +690,20 @@ if (!only) {
     return openPage();
   });
 
+  test('끝 화면의 기록이 낮은 노트북 창에도 다 들어간다', async () => {
+    for (const [result, width, height] of [['open', 1200, 600], ['open', 1366, 650], ['skipped', 1100, 650], ['skipped', 1366, 650]]) {
+      const page = await openPage({ width, height });
+      await page.evaluate(`sessionStorage['room-escape-minigame/run'] = ${JSON.stringify(JSON.stringify({ rooms: present.join(), hash: '', index: present.length, results: Array(present.length).fill(result), hints: 24, shown: 0, at: 1, took: 754 }))}`);
+      await reload(page);
+      const [top, bottom] = await page.evaluate('(() => { const b = document.querySelector(".cover-box").getBoundingClientRect(); return [b.top, b.bottom]; })()');
+      check(top >= 0 && bottom <= height, `${result} ${width}x${height}: 기록이 ${Math.round(top)}~${Math.round(bottom)}에 있습니다`);
+      await page.tidy(`${result} ${width}x${height}`);
+      await page.shot(`ending-${result}-${width}x${height}`);
+      await page.close();
+    }
+    return openPage();
+  });
+
   test('처음 공개한 판이 남긴 것(고른 언어뿐)으로 열면 그 언어의 시작 화면이다', async () => {
     const page = await openPage({ lang: null });
     await page.evaluate(`sessionStorage.clear(); localStorage.clear(); localStorage['room-escape-minigame/lang'] = '${say('en', 'ko')}'`);
