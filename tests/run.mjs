@@ -2,6 +2,7 @@
 //   node tests/run.mjs            all rooms and the frame
 //   node tests/run.mjs runaway    one room only
 //   node tests/run.mjs --lang ko  one language only
+//   node tests/run.mjs --name <part of a name>   only the tests with that name
 //   node tests/run.mjs --shots <folder>   also save pictures of each screen
 //   node tests/run.mjs --packed   the same tests on the packed single file (see build.mjs)
 import { AsyncLocalStorage } from 'node:async_hooks';
@@ -20,6 +21,8 @@ const shotAt = args.indexOf('--shots');
 const shotDir = shotAt >= 0 ? path.resolve(args.splice(shotAt, 2)[1]) : null;
 const langAt = args.indexOf('--lang');
 const LANGS = langAt >= 0 ? [args.splice(langAt, 2)[1]] : ['en', 'ko'];
+const nameAt = args.indexOf('--name');
+const named = nameAt >= 0 ? args.splice(nameAt, 2)[1] : null;
 const only = args[0];
 if (shotDir) mkdirSync(shotDir, { recursive: true });
 const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -537,6 +540,30 @@ if (!only) {
     });
   }
 
+  test('좁은 화면에서 힌트를 열거나 서류가 반려되면 그 글이 화면 안에 보인다', async () => {
+    const seen = (page, selector) => page.evaluate(`(() => { const { top, bottom } = document.querySelector(${JSON.stringify(selector)}).getBoundingClientRect(); return top >= 0 && bottom <= innerHeight; })()`);
+    for (const [width, height] of [[360, 640], [390, 744]]) for (const id of present) {
+      const page = await openPage({ hash: `#${id}`, width, height, touch: true });
+      await page.evaluate(`document.querySelector('.hint-button').scrollIntoView({ block: 'end' })`);
+      for (let n = 1; n <= 3; n += 1) {
+        await page.click('.hint-button');
+        check(await seen(page, '.hints li:last-child'), `${id} ${width}: ${n}번째 힌트가 화면 밖에 있습니다: ${await page.evaluate('JSON.stringify([document.querySelector(".hints li:last-child").getBoundingClientRect(), innerHeight, scrollY, document.documentElement.scrollHeight])')}`);
+      }
+      await page.close();
+    }
+    const page = await openPage({ hash: '#form', width: 360, height: 640, touch: true });
+    await page.evaluate(`document.querySelector('.send').scrollIntoView({ block: 'end' })`);
+    for (let n = 1; n <= 5; n += 1) {
+      await page.click('.send');
+      check(await seen(page, '.paper .answer') && await seen(page, '.paper .rules li:last-child'), `${n}번째 반려 이유가 화면 밖에 있습니다`);
+    }
+    return page;
+  });
+
+  const reload = async (page) => {
+    await page.evaluate('window.old = true; location.reload()');
+    await page.until('!window.old && document.readyState === "complete" && !!document.querySelector("main > *")', '다시 열리지 않습니다');
+  };
   test('틀: 나간 방만 불이 꺼지고 마지막은 새벽이다', async () => {
     const page = await openPage();
     await page.evaluate(`(() => {
@@ -674,7 +701,8 @@ if (!only || only === 'runaway') {
 
 const started = Date.now();
 const failed = [];
-const queue = [...tests];
+const queue = tests.filter(({ name }) => !named || new RegExp(named).test(name));
+const all = queue.length;
 await Promise.all(Array.from({ length: 4 }, async () => {
   for (let t = queue.shift(); t; t = queue.shift()) {
     try {
@@ -692,7 +720,7 @@ await Promise.all(Array.from({ length: 4 }, async () => {
 if (!only && missing.length) console.log(`아직 없는 방: ${missing.join(', ')}`);
 if (plain.length) console.log(`아직 그림을 넣지 않은 방: ${plain.join(', ')}`);
 if (hintless.length) console.log(`힌트가 아직 없는 방: ${hintless.join(', ')}`);
-console.log(`${tests.length}개 중 ${tests.length - failed.length}개 통과, ${((Date.now() - started) / 1000).toFixed(1)}초`);
+console.log(`${all}개 중 ${all - failed.length}개 통과, ${((Date.now() - started) / 1000).toFixed(1)}초`);
 
 send('Browser.close').catch(() => {}); // the browser can be gone before it answers
 await new Promise((resolve) => (browser.exitCode === null ? browser.on('exit', resolve) : resolve()));

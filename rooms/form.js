@@ -61,6 +61,7 @@
     .room-form .field { display: block; }
     .room-form .desk { display: grid; grid-template-columns: 1fr 1fr; align-items: end; gap: 9px 14px; }
     .room-form .note { grid-column: 1 / -1; min-height: 1.4em; }
+    .room-form .paper { scroll-margin-bottom: 12px; }
     .room-form .rules { margin: 6px 0; padding-left: 22px; }
     .room-form .rules .is-look { color: var(--warn); }
     .room-form .rules li:not(.is-look) .caught { display: none; }
@@ -197,6 +198,7 @@
           Lang.text(aside, WORDS.aside);
         }
         Lang.text(spoken, returned === PATIENCE ? WORDS.spokenAside : WORDS.spoken, returned, entry.rule.no, entry.rule.text, WORDS.aside);
+        paper.scrollIntoView({ block: 'nearest' }); // on a phone it lies under the edge
       });
     },
 

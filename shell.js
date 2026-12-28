@@ -258,6 +258,12 @@
       skipButton.hidden = false;
     }
     labelHintButton();
+  }
+  hintButton.addEventListener('click', () => {
+    openHint();
+    if (roomHints().length) hintsSeen += 1;
+    save();
+    hintList.lastElementChild.scrollIntoView({ block: 'nearest' }); // on a phone it opens under the edge
   });
 
   Lang.text($('title'), WORDS.title);
