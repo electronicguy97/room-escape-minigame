@@ -593,7 +593,8 @@ if (!only) {
   });
 
   test('저장이 막혔거나 저장된 것이 이상해도 처음부터 할 수 있다', async () => {
-    for (const odd of ['throw', '{', 'null', '5', '{"rooms":"x"}', JSON.stringify({ rooms: present.join(), hash: '', index: 99, results: [], hints: 0, shown: 0, at: 1 }), JSON.stringify({ rooms: present.join(), hash: '', index: 1, results: ['x'], hints: -1, shown: 9, at: 'x' })]) {
+    for (const odd of ['throw', '{', 'null', '5', '{"rooms":"x"}', JSON.stringify({ rooms: present.join(), hash: '', index: 99, results: [], hints: 0, shown: 0, at: 1 }), JSON.stringify({ rooms: present.join(), hash: '', index: 1, results: ['x'], hints: -1, shown: 9, at: 'x' }),
+      ...[{ took: 'oops' }, { shown: 9 }, { shown: 2, hints: 1 }, { index: present.length, took: 0 }].map((more) => JSON.stringify({ rooms: present.join(), hash: '', index: 1, results: ['open'], hints: 3, shown: 0, at: 1, took: null, ...more }))]) {
       const page = await openPage();
       await page.cdp('Page.addScriptToEvaluateOnNewDocument', { source: odd === 'throw' ? `Object.defineProperty(window, 'sessionStorage', { get() { throw new Error('막힘'); } })` : `sessionStorage['room-escape-minigame/run'] = ${JSON.stringify(odd)}` });
       await reload(page);
@@ -627,9 +628,9 @@ if (!only) {
     return page;
   });
 
-  test('눕힌 태블릿 폭(1100~1199)에서도 글과 버튼이 칸 안에 있다', async () => {
-    for (const width of [1100, 1150, 1199]) for (const id of present) {
-      const page = await openPage({ hash: `#${id}`, width, height: 768 });
+  test('넓은 화면(1100~1440)에서도 글과 버튼이 칸 안에 있다', async () => {
+    for (const width of [1100, 1150, 1199, 1200, 1440]) for (const id of present) {
+      const page = await openPage({ hash: `#${id}`, width, height: width > 1199 ? 900 : 768 });
       const inside = async (where) => {
         await page.tidy(`${id} ${width} ${where}`);
         const out = await page.evaluate(`[...document.querySelectorAll('.stage .panel')].filter((p) => p.checkVisibility()).map((p) => { const box = p.getBoundingClientRect(); return Math.max(...[...p.querySelectorAll('button, li, p')].filter((n) => n.checkVisibility()).map((n) => n.getBoundingClientRect().bottom)) - box.bottom; }).filter((over) => over > 0)`);
