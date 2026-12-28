@@ -204,6 +204,8 @@ img { pointer-events: none; }
 .btn:hover:not(:disabled) { filter: brightness(1.12); }
 .btn:active:not(:disabled) { box-shadow: inset 3px 3px var(--shade-dark), inset -3px -3px var(--shade-light), 0 0 0 3px var(--edge); }
 .btn:disabled { opacity: 0.6; }
+/* High contrast takes the shadows away, and the edge of a button with them. */
+@media (forced-colors: active) { .btn { border: 2px solid; } }
 .btn-strong { background: #942a37; color: #fff6d8; box-shadow: inset 3px 3px #ee6f42, inset -3px -3px #5e1b38, 0 0 0 3px var(--edge); }
 .btn-strong:active:not(:disabled) { box-shadow: inset 3px 3px #5e1b38, inset -3px -3px #ee6f42, 0 0 0 3px var(--edge); }
 .btn-quiet { background: none; box-shadow: none; text-decoration: underline; text-underline-offset: 5px; }

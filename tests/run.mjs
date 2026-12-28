@@ -792,6 +792,22 @@ if (!only) {
     return page;
   });
 
+  test('Windows 고대비에서 방 안의 버튼에 테두리가 있고, 보통 화면에는 없다', async () => {
+    for (const id of present) for (const [width, height] of [[360, 640], [1200, 700]]) {
+      const page = await openPage({ hash: `#${id}`, width, height });
+      const borders = () => page.evaluate(`[...document.querySelectorAll('.stage .btn')].map((b) => { const { borderTopStyle: style, borderTopWidth: wide } = getComputedStyle(b); return style === 'none' ? 0 : parseFloat(wide); })`);
+      check((await borders()).every((wide) => wide === 0), `${id} ${width}: 보통 화면에 테두리가 생겼습니다`);
+      await page.cdp('Emulation.setEmulatedMedia', { features: [{ name: 'forced-colors', value: 'active' }] });
+      const forced = await borders();
+      check(forced.length > 0 && forced.every((wide) => wide >= 1), `${id} ${width}: 테두리가 ${forced}`);
+      await page.shot(`contrast-${id}-${width}`);
+      await page.tidy(`${id} ${width} 고대비`);
+      await page.noSideScroll(`${id} ${width} 고대비`);
+      await page.close();
+    }
+    return openPage();
+  });
+
   test('같은 실패를 되풀이해도 낭독기에 알릴 글이 다시 바뀐다', async () => {
     for (const [id, press, where] of [['consent', '.stage .btn', '.status'], ['disguise', '.door-art', '.spoken'], ['switch', '.leave', '.goal'], ['form', '.weight', '.spoken'], ['away', '.leave', '.reply']]) {
       const page = await openPage({ hash: `#${id}` });
