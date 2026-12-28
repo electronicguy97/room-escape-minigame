@@ -5,6 +5,7 @@
   const NAMES = { en: 'English', ko: '한국어' };
   const GROUP = { en: 'Language', ko: '언어' };
   const kept = new WeakMap(); // node -> { text: [pair, ...args], 'aria-label': [pair, ...args] }
+  const twice = new WeakSet(); // nodes that say the same once more, see tell
   let now = 'en';
   try {
     if (localStorage.getItem(KEY) === 'ko') now = 'ko';
@@ -19,7 +20,7 @@
   }
 
   function write(node, place) {
-    const words = say(...kept.get(node)[place]);
+    const words = say(...kept.get(node)[place]) + (place === 'text' && twice.has(node) ? '\u00a0' : '');
     if (place !== 'text') node.setAttribute(place, words);
     else if (node.textContent !== words) node.textContent = words;
   }
@@ -31,10 +32,20 @@
 
   // Without a pair the node is emptied.
   function text(node, pair, ...args) {
+    twice.delete(node);
     if (pair) { keep(node, 'text', [pair, ...args]); return; }
     const { text: gone, ...rest } = kept.get(node) ?? {};
     kept.set(node, rest);
     node.textContent = '';
+  }
+
+  // For what a screen reader has to say also when it is the same as the last time: only a text that changes is read out.
+  function tell(node, pair, ...args) {
+    const before = node.textContent;
+    text(node, pair, ...args);
+    if (!pair || node.textContent !== before) return;
+    twice.add(node);
+    write(node, 'text');
   }
 
   // Fills <p data-text="a.b"> with words.a.b, and data-label the same way for screen readers.
@@ -74,5 +85,5 @@
   }
 
   document.documentElement.lang = now;
-  window.Lang = { text, fill, buttons, label: (node, pair, ...args) => keep(node, 'aria-label', [pair, ...args]) };
+  window.Lang = { text, tell, fill, buttons, label: (node, pair, ...args) => keep(node, 'aria-label', [pair, ...args]) };
 })();

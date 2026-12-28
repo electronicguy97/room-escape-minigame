@@ -104,7 +104,8 @@
         const left = ITEMS.filter((i) => box(i.id).checked).map((i) => i.id);
         if (left.length === 0) return api.clear();
         mark(left, 'is-left');
-        tell(false, WORDS.left, left.length);
+        status.classList.remove('is-quiet');
+        Lang.tell(status, WORDS.left, left.length);
       });
     },
 

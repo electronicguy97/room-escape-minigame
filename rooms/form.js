@@ -162,7 +162,7 @@
 
       const refuse = () => {
         Lang.text(note, WORDS.noTyping);
-        Lang.text(spoken, WORDS.noTyping);
+        Lang.tell(spoken, WORDS.noTyping);
         lookAt(root.querySelector('.ring'));
       };
       weight.addEventListener('click', refuse);

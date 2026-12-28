@@ -163,8 +163,8 @@
         const thing = left[refused % left.length];
         refused += 1;
         look(thing.id);
-        Lang.text(goal, refused > PATIENCE ? thing.clue : WORDS.refusal);
-        Lang.text(spoken, refused > PATIENCE ? null : thing.seen.true);
+        Lang.tell(goal, refused > PATIENCE ? thing.clue : WORDS.refusal);
+        Lang.tell(spoken, refused > PATIENCE ? null : thing.seen.true);
       });
       draw();
     },

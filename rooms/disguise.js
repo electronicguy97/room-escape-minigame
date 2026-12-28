@@ -109,8 +109,8 @@
       function miss(line, heard) {
         misses += 1;
         const tired = misses >= PATIENCE;
-        Lang.text(say, tired ? WORDS.nudge : line);
-        Lang.text(spoken, tired ? WORDS.glance : heard);
+        Lang.tell(say, tired ? WORDS.nudge : line);
+        Lang.tell(spoken, tired ? WORDS.glance : heard);
         Art.show(root, 'disguise/eyes-down', tired);
         if (tired) bump();
       }

@@ -584,6 +584,22 @@ if (!only) {
     return page;
   });
 
+  test('같은 실패를 되풀이해도 낭독기에 알릴 글이 다시 바뀐다', async () => {
+    for (const [id, press, where] of [['consent', '.stage .btn', '.status'], ['disguise', '.door-art', '.spoken'], ['switch', '.leave', '.goal'], ['form', '.weight', '.spoken']]) {
+      const page = await openPage({ hash: `#${id}` });
+      await page.click(press);
+      const [words, count] = await page.evaluate(`(async () => {
+        const node = document.querySelector('${where}'); let count = 0; const before = node.textContent.trim();
+        new MutationObserver(() => { if (node.textContent !== last) count += 1; last = node.textContent; }).observe(node, { childList: true, characterData: true, subtree: true });
+        let last = node.textContent;
+        for (let i = 0; i < 3; i += 1) { document.querySelector('${press}').click(); await new Promise((done) => setTimeout(done, 50)); }
+        return [before && before === node.textContent.trim(), count]; })()`);
+      check(words && count === 3, `${id}: 세 번 더 실패하는 동안 ${count}번 바뀝니다`);
+      await page.close();
+    }
+    return openPage();
+  });
+
   test('틀: 나간 방만 불이 꺼지고 마지막은 새벽이다', async () => {
     const page = await openPage();
     await page.evaluate(`(() => {
