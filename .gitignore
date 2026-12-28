@@ -1,1 +1,6 @@
 __pycache__/
+.env
+.env.*
+*.local.*
+notes/
+NOTES.md

@@ -79,7 +79,8 @@
     // A run from when there were seven rooms goes on: the eighth comes after them.
     if (run?.rooms !== order() && run?.rooms !== order().replace(/,away$/, '')) return false;
     const ids = run.rooms.split(',');
-    if (run.hash !== location.hash || !count(run.index, ids.length) || !count(run.hints, Infinity) || !count(run.shown, Math.min(run.hints, (window.HINTS || {})[ids[run.index]]?.length ?? 9))
+    const allHints = rooms.reduce((sum, { id }) => sum + ((window.HINTS || {})[id]?.length ?? 0), 0);
+    if (run.hash !== location.hash || !count(run.index, ids.length) || !count(run.hints, allHints) || !count(run.shown, Math.min(run.hints, (window.HINTS || {})[ids[run.index]]?.length ?? 9))
       || !count(run.at, Infinity) || (run.index === ids.length ? !count(run.took, Infinity) || run.results?.length !== run.index : run.took !== null) || !Array.isArray(run.results) || run.results.length > ids.length
       || !run.results.every((one) => [null, 'open', 'skipped'].includes(one))) return false;
     ({ results, took, hints: hintsSeen } = run);

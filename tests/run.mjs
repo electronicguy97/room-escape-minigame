@@ -681,7 +681,7 @@ if (!only) {
 
   test('방이 일곱일 때의 저장에 틀린 값이 있으면 처음부터 한다', async () => {
     const ended = { index: 7, results: Array(7).fill('open'), took: 60 };
-    for (const odd of [{ index: 8 }, { index: 3, results: Array(8).fill('open') }, { index: 2, took: 5 }, { shown: 2, hints: 1 }, { hash: '#form' }, { rooms: SEVEN.slice(0, 6).join() }, { rooms: SEVEN.toReversed().join() }, { rooms: SEVEN },
+    for (const odd of [{ index: 8 }, { index: 3, results: Array(8).fill('open') }, { index: 2, took: 5 }, { shown: 2, hints: 1 }, { hints: 25 }, { hints: 1e300 }, { hash: '#form' }, { rooms: SEVEN.slice(0, 6).join() }, { rooms: SEVEN.toReversed().join() }, { rooms: SEVEN },
       { ...ended, took: null }, { ...ended, took: -1 }, { ...ended, results: Array(6).fill('open') }, { ...ended, results: Array(8).fill('open') }, { ...ended, results: null }, { ...ended, results: Array(7).fill('x') }]) {
       const page = await openWith(odd);
       check(await page.evaluate('!!document.querySelector(".is-start")'), `${JSON.stringify(odd)}: 시작 화면이 아닙니다`);
@@ -703,6 +703,78 @@ if (!only) {
       await page.close();
     }
     return openPage();
+  });
+
+  // The ending after a run of this kind.
+  async function ended(result, width, height, more = {}) {
+    const page = await openPage({ width, height });
+    await page.evaluate(`sessionStorage['room-escape-minigame/run'] = ${JSON.stringify(JSON.stringify({ rooms: present.join(), hash: '', index: present.length, results: present.map((_, i) => (i ? result : 'open')), hints: 3, shown: 0, at: 1, took: 300, ...more }))}`);
+    await reload(page);
+    return page;
+  }
+
+  test('휴대폰의 끝 화면에서 방 이름이 낱말 안에서 끊기지 않는다', async () => {
+    for (const width of [320, 375]) {
+      const page = await ended('skipped', width, 650);
+      const broken = await page.evaluate(`(() => {
+        const range = document.createRange(); const words = [];
+        for (const { firstChild: text } of document.querySelectorAll('.makers span')) for (const m of text.data.matchAll(/[^\\s-]+/g)) {
+          range.setStart(text, m.index); range.setEnd(text, m.index + m[0].length);
+          if (range.getClientRects().length > 1) words.push(m[0]);
+        }
+        return words; })()`);
+      check(!broken.length, `${width}: ${broken}`);
+      check(await page.evaluate(`[...document.querySelectorAll('.makers li')].every(({ children: [name, maker] }) => name.getBoundingClientRect().bottom <= maker.getBoundingClientRect().top + 1)`), `${width}: 이름과 만든 곳이 한 줄에 있습니다`);
+      await page.noSideScroll(`${width}`);
+      await page.tidy(`${width}`);
+      await page.close();
+    }
+    return openPage();
+  });
+
+  test('낮은 창에서도 끝 화면과 나온 화면을 처음부터 끝까지 볼 수 있다', async () => {
+    const look = (page) => page.evaluate(`(() => { scrollTo(0, 0); const { top } = document.querySelector('.cover-title, .cleared-title').getBoundingClientRect(); const box = document.querySelector('.cover-box, .cleared-box').getBoundingClientRect();
+      scrollTo(0, 1e6); const { bottom } = document.querySelector('.exit-button').getBoundingClientRect(); scrollTo(0, 0); return { top, bottom, box: box.top, high: box.height }; })()`);
+    for (const [width, height] of [[1280, 480], [1280, 600], [1100, 650], [1280, 300]]) {
+      const end = await ended('skipped', width, height);
+      const room = await openPage({ hash: '#away', width, height });
+      await solve(room, 'away');
+      for (const [page, name] of [[end, '끝'], [room, '나옴']]) {
+        const { top, bottom, box, high } = await look(page);
+        check(top >= 0 && bottom <= height, `${name} ${width}x${height}: 제목이 ${top}, 버튼 끝이 ${bottom}`);
+        if (name === '끝' && high > height) check(box === 6, `${width}x${height}: 상자가 ${box}에서 시작합니다`);
+        await page.noSideScroll(`${name} ${width}x${height}`);
+        check(!page.problems.length, page.problems.join());
+        await page.close();
+      }
+    }
+    return openPage();
+  });
+
+  test('휴대폰에서 언어, 힌트, 다시 하기 버튼의 높이가 44 이상이다', async () => {
+    for (const width of [320, 375]) for (const id of present) {
+      const page = await openPage({ hash: `#${id}`, width, height: 650 });
+      const low = await page.evaluate(`[...document.querySelectorAll('.lang, .hint-button, .restart-button')].map((b) => b.getBoundingClientRect().height)`);
+      check(low.length === 4 && low.every((high) => high >= 44), `${width}: ${low}`);
+      await page.noSideScroll(`${id} ${width}`);
+      await page.tidy(`${id} ${width}`);
+      await page.close();
+    }
+    return openPage();
+  });
+
+  test('Windows 고대비에서 지금 방, 나온 방, 건너뛴 방, 고른 언어가 다르게 보인다', async () => {
+    const page = await openWith({ index: 3, results: ['open', 'skipped', 'open'], hints: 4, shown: 1 });
+    await page.cdp('Emulation.setEmulatedMedia', { features: [{ name: 'forced-colors', value: 'active' }] });
+    const looks = (selector) => page.evaluate(`[...document.querySelectorAll('${selector}')].map((n) => { const s = getComputedStyle(n); return [s.backgroundColor, s.borderTopStyle, s.borderTopWidth].join(' '); })`);
+    const doors = await looks('.door');
+    check(new Set(doors).size === 4 && doors[0] === doors[2] && doors.every((one) => one.endsWith('2px')), doors.join(' / '));
+    const [on, off] = await looks('.lang[aria-pressed="true"], .lang[aria-pressed="false"]').then((all) => (all[0] === all[1] ? [] : all));
+    check(on && off, '고른 언어를 모릅니다');
+    check((await looks('.frame-button, .lang')).every((one) => /solid 2px$/.test(one)), '방 밖 버튼에 테두리가 없습니다');
+    await page.noSideScroll('고대비');
+    await page.shot('contrast-doors');
+    return page;
   });
 
   test('처음 공개한 판이 남긴 것(고른 언어뿐)으로 열면 그 언어의 시작 화면이다', async () => {

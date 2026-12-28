@@ -204,8 +204,6 @@ img { pointer-events: none; }
 .btn:hover:not(:disabled) { filter: brightness(1.12); }
 .btn:active:not(:disabled) { box-shadow: inset 3px 3px var(--shade-dark), inset -3px -3px var(--shade-light), 0 0 0 3px var(--edge); }
 .btn:disabled { opacity: 0.6; }
-/* High contrast takes the shadows away, and the edge of a button with them. */
-@media (forced-colors: active) { .btn { border: 2px solid; } }
 .btn-strong { background: #942a37; color: #fff6d8; box-shadow: inset 3px 3px #ee6f42, inset -3px -3px #5e1b38, 0 0 0 3px var(--edge); }
 .btn-strong:active:not(:disabled) { box-shadow: inset 3px 3px #5e1b38, inset -3px -3px #ee6f42, 0 0 0 3px var(--edge); }
 .btn-quiet { background: none; box-shadow: none; text-decoration: underline; text-underline-offset: 5px; }
@@ -239,6 +237,12 @@ img { pointer-events: none; }
 .room-switch   { --cx: 172; --top: 13; --rows: 137; }
 .room-form     { --cx: 185; --top: 72; --rows: 110; }
 .room-away     { --cx: 100; --top: 13; --rows: 160; }
+
+@media (max-width: 1099px) {
+  .lang, .frame-button { min-height: 44px; }
+  /* Who made a room stands under its name, or a long one leaves no room for the name. */
+  .makers li, .makers li span:last-child { display: block; }
+}
 
 @media (max-width: 640px) {
   .frame-top { flex-wrap: wrap; padding: 6px 12px; }
@@ -275,10 +279,13 @@ img { pointer-events: none; }
   .is-start .frame-top, .is-ending .frame-top { position: absolute; inset: 0 0 auto; z-index: 1; min-height: 56px; }
   .cover, .cleared { display: block; }
   .cover-box, .cleared-box { position: absolute; left: 48px; width: 420px; padding: 0; }
+  /* The box lies on the middle of the picture. One that is longer than the window makes the page longer instead. */
+  .cleared, .is-ending .cover { display: grid; align-items: start; }
+  .cleared > *, .is-ending .cover > * { grid-area: 1 / 1; min-width: 0; }
   .is-start .cover-box { top: 150px; }
   .is-start .cover-box .cover-text { text-shadow: 3px 0 var(--edge), 0 3px var(--edge), -3px 0 var(--edge), 0 -3px var(--edge); }
   .cover-title { font-size: 60px; }
-  .cleared-box, .is-ending .cover-box { top: 50%; left: 36px; width: 440px; padding: 24px; background: #0f1226; box-shadow: 0 0 0 3px var(--edge), 0 0 0 6px #4c607a; transform: translateY(-50%); }
+  .cleared-box, .is-ending .cover-box { position: relative; left: 36px; align-self: center; width: 440px; margin: 6px 0; padding: 24px; background: #0f1226; box-shadow: 0 0 0 3px var(--edge), 0 0 0 6px #4c607a; }
   .is-ending .cover-title { font-size: 36px; }
   /* The list is as long as the game has rooms, so it takes the letters of a phone to fit a low window. */
   .is-ending .cover-box { padding: 18px 24px; }
@@ -308,6 +315,16 @@ img { pointer-events: none; }
   .room-form     > .panel + .panel { --px: 264; --pw: 130; }
   .room-away     > .panel { --px: 206; --py: 19; --pw: 188; --ph: 82; }
   .room-away     > .panel + .panel { --py: 108; --ph: 54; }
+}
+
+/* High contrast takes the shadows and the colours away: the edges of buttons, and which language and which room it is. */
+@media (forced-colors: active) {
+  .btn, .frame-button, .lang, .exit-button { border: 2px solid ButtonBorder; }
+  .door { border: 2px solid CanvasText; }
+  .door.is-open { border-style: dotted; }
+  .door.is-skipped { border-style: dashed; }
+  .door.is-now, .lang[aria-pressed="true"] { forced-color-adjust: none; background: Highlight; color: HighlightText; box-shadow: none; }
+  .lang[aria-pressed="true"]:focus-visible { outline-color: HighlightText; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -729,7 +746,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     // A run from when there were seven rooms goes on: the eighth comes after them.
     if (run?.rooms !== order() && run?.rooms !== order().replace(/,away$/, '')) return false;
     const ids = run.rooms.split(',');
-    if (run.hash !== location.hash || !count(run.index, ids.length) || !count(run.hints, Infinity) || !count(run.shown, Math.min(run.hints, (window.HINTS || {})[ids[run.index]]?.length ?? 9))
+    const allHints = rooms.reduce((sum, { id }) => sum + ((window.HINTS || {})[id]?.length ?? 0), 0);
+    if (run.hash !== location.hash || !count(run.index, ids.length) || !count(run.hints, allHints) || !count(run.shown, Math.min(run.hints, (window.HINTS || {})[ids[run.index]]?.length ?? 9))
       || !count(run.at, Infinity) || (run.index === ids.length ? !count(run.took, Infinity) || run.results?.length !== run.index : run.took !== null) || !Array.isArray(run.results) || run.results.length > ids.length
       || !run.results.every((one) => [null, 'open', 'skipped'].includes(one))) return false;
     ({ results, took, hints: hintsSeen } = run);
@@ -1400,6 +1418,11 @@ window.HINTS = {
       .room-disguise { display: flex; flex-direction: column; }
       .room-disguise .shelf { order: 1; }
       .room-disguise .panel { order: 2; }
+    }
+    /* The longest name takes what the short ones leave, and a second line if that is not enough. */
+    @media (max-width: 359px) {
+      .room-disguise:lang(en) .shelf { grid-template-columns: repeat(3, auto); }
+      .room-disguise:lang(en) .shelf .btn { white-space: normal; overflow-wrap: normal; }
     }
     @media (min-width: 1100px) {
       .room-disguise .shelf { z-index: 1; grid-template-rows: 1fr 1fr; gap: 0; padding: 0; }

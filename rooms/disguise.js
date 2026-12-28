@@ -49,6 +49,11 @@
       .room-disguise .shelf { order: 1; }
       .room-disguise .panel { order: 2; }
     }
+    /* The longest name takes what the short ones leave, and a second line if that is not enough. */
+    @media (max-width: 359px) {
+      .room-disguise:lang(en) .shelf { grid-template-columns: repeat(3, auto); }
+      .room-disguise:lang(en) .shelf .btn { white-space: normal; overflow-wrap: normal; }
+    }
     @media (min-width: 1100px) {
       .room-disguise .shelf { z-index: 1; grid-template-rows: 1fr 1fr; gap: 0; padding: 0; }
       .room-disguise .shelf .btn { padding: 6px 18px; }
