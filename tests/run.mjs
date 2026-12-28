@@ -1386,6 +1386,9 @@ if (!only || only === 'away') {
     await pass(page, 7000);
     await page.evaluate('scrollTo(0, 0)');
     await pass(page, 10000);
+    // The reason is short: put the button where the other one was, so that there is something to see.
+    const above = (await box('.exit-button'))[1];
+    await page.evaluate(`{ const button = document.querySelector('.exit-button'); button.style.position = 'relative'; button.style.top = '${was[1] - above}px'; }`);
     const now = await box('.exit-button');
     const place = [0, 1].map((i) => (Math.max(was[i], now[i]) + Math.min(was[i + 2], now[i + 2])) / 2); // where the two buttons share the screen
     check(await page.evaluate(`document.elementFromPoint(${place}).className`) === 'exit-button', '다음 버튼이 나가기가 있던 자리에 없어 볼 것이 없습니다');

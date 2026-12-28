@@ -4,8 +4,8 @@
   const WORDS = {
     title: { en: 'Room Escape Minigame', ko: '방탈출 미니게임' },
     about: {
-      en: (n) => `This building has ${n} rooms, and none of them are very helpful. Each one asks you to do a single thing. Do it and you get out, and the light goes off behind you.`,
-      ko: (n) => `이 건물의 방 ${n}개는 화면이 조금씩 불친절합니다. 방마다 할 일 하나를 해내면 나가고, 나간 방은 불이 꺼집니다.`,
+      en: (n) => `${n} rooms, none of them very helpful. Do the one thing each room asks and you get out.`,
+      ko: (n) => `조금씩 불친절한 방이 ${n}개 있습니다. 방마다 할 일 하나를 해내면 나갑니다.`,
     },
     stuck: { en: 'Stuck? Open a hint. The hints never lie.', ko: '막히면 힌트를 여세요. 힌트는 속이지 않습니다.' },
     enter: { en: 'Enter', ko: '들어가기' },

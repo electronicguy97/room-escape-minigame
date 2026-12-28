@@ -49,8 +49,8 @@
     maker: { en: 'Business Review', ko: '사업검증' },
     art: true,
     why: {
-      en: 'OK always meant yes, and Cancel always meant no. Only the questions got twisted. Buttons that say what will happen, like "Cancel booking" and "Keep booking", are much harder to mix up.',
-      ko: '확인은 늘 물어본 대로 한다는 뜻이었고, 취소는 늘 하지 않는다는 뜻이었습니다. 꼬인 것은 질문입니다. 실제 버튼에는 "예약 취소", "예약 유지"처럼 일어날 일을 적으면 덜 헷갈립니다.',
+      en: 'OK always meant yes. Only the questions got twisted.',
+      ko: '확인은 늘 "네"였습니다. 꼬인 쪽은 질문입니다.',
     },
     words: WORDS,
 

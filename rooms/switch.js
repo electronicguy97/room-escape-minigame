@@ -100,8 +100,8 @@
     maker: { en: 'Screen Design', ko: '화면설계' },
     art: true,
     why: {
-      en: 'You couldn\'t trust the words or shapes on the switches. The picture showed what was really on. When a button just says "ON", you can\'t tell if it\'s on now or if pressing it turns it on.',
-      ko: '스위치의 글자와 모양은 믿을 수 없었고, 진짜 상태는 그림에 있었습니다. "켜짐"이라고만 적힌 버튼은 지금 켜져 있다는 말인지, 누르면 켜진다는 말인지 알 수 없습니다.',
+      en: "Some of the switches lied. The room didn't.",
+      ko: '거짓말하는 스위치가 있었습니다. 방 안 그림은 맞았습니다.',
     },
     words: WORDS,
 

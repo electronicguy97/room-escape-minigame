@@ -68,8 +68,8 @@
     maker: { en: 'Product Planning', ko: '상품기획' },
     art: true,
     why: {
-      en: 'Everything that looked like a button was for sale, and it was the doormat that opened the door. When the thing you need doesn\'t look like a button, you end up pressing everything on the page to find it.',
-      ko: '버튼처럼 생긴 여섯 개는 모두 파는 물건이었고, 문은 발판이 열었습니다. 누를 수 있는 것이 그렇게 보이지 않으면 실제 화면에서도 하나하나 눌러 보며 찾게 됩니다.',
+      en: 'Everything that looked like a button was for sale. The doormat opened the door.',
+      ko: '버튼처럼 생긴 것은 모두 파는 물건이었습니다. 문은 발판이 열었습니다.',
     },
     words: WORDS,
 

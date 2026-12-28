@@ -44,8 +44,8 @@
     maker: { en: 'Product Development', ko: '제품개발' },
     art: true,
     why: {
-      en: 'Every press told the lounge you were still using it. It let you out once you stopped. When a real page does this while you pause to think, you can lose what you were writing.',
-      ko: '버튼을 누를 때마다 이용 중으로 치는 라운지였습니다. 가만히 있으니 내보내 줬습니다. 글을 쓰다 잠깐 생각하는 사이에 이런 화면을 만나면 쓰던 글을 잃기도 합니다.',
+      en: 'Every press told the lounge you were still there. It let you out once you stopped.',
+      ko: '버튼을 누를 때마다 이용 중으로 쳤습니다. 손을 떼고 기다리니 내보내 줬습니다.',
     },
     words: WORDS,
 

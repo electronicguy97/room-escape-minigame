@@ -86,8 +86,8 @@
     maker: { en: 'Chloro', ko: '클로로' },
     art: true,
     why: {
-      en: 'You couldn\'t type in the box, and each rule came out only after you broke it. Sign-up pages do the same thing when they reveal their password rules one failed try at a time.',
-      ko: '입력칸은 글자를 받지 않았고, 조건은 틀려야만 하나씩 나왔습니다. 비밀번호 규칙을 틀릴 때마다 하나씩 알려 주는 가입 화면이 이렇습니다.',
+      en: 'Each time you got it wrong, you heard one reason. Only one.',
+      ko: '틀릴 때마다 까닭을 하나씩만 알려 줬습니다.',
     },
     words: WORDS,
 

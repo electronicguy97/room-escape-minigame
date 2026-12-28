@@ -44,8 +44,8 @@
     maker: { en: 'Customer Outreach', ko: '고객개척' },
     art: true,
     why: {
-      en: 'Whenever you turned one thing off, another came back on. On a real page you\'d think you were done, and the ads you never wanted would keep coming.',
-      ko: '항목 하나를 끄면 다른 항목이 다시 켜지는 방이었습니다. 실제 화면이 이러면 다 끈 줄 알고 넘어가 원치 않는 광고를 계속 받습니다.',
+      en: 'The order mattered. Turn the wrong one off and another came back on.',
+      ko: '끄는 순서가 문제였습니다. 잘못 끄면 다른 알림이 다시 켜졌습니다.',
     },
     words: WORDS,
 

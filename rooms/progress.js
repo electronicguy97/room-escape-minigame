@@ -100,8 +100,8 @@
     maker: { en: 'Market Research', ko: '시장조사' },
     art: true,
     why: {
-      en: 'The progress bar had nothing to do with how many questions were left, and any answer they could ask more about added another one. If a bar doesn\'t show what\'s left, you can\'t tell whether to keep going or give up.',
-      ko: '진행률은 남은 질문과 상관없이 움직였고, 질문은 답에서 이야깃거리가 나올 때마다 늘었습니다. 진행률이 남은 양과 다르면 계속할지 그만둘지 정할 수 없습니다.',
+      en: 'The bar had nothing to do with what was left. Only answers with no follow-up got you through.',
+      ko: '진행률은 남은 질문과 상관이 없었습니다. 더 캐물을 것이 없는 답만 통했습니다.',
     },
     words: WORDS,
 
