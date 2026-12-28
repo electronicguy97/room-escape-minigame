@@ -21,7 +21,7 @@ To keep a copy:
 1. Open [room-escape-minigame.html](room-escape-minigame.html) and press **Download raw file**.
 2. Double-click the downloaded file. It opens in your browser.
 
-That one file is the whole game. There is nothing to install and it works offline. Mouse, touch and keyboard all work. If you get stuck, each room has two hints and then the answer. Your choice of language is remembered, and loading the page again goes on where you were until you close the tab.
+That one file is the whole game. There is nothing to install and it works offline. Mouse, touch and keyboard all work. If you get stuck, each room has two hints and then the answer. Your choice of language is remembered, and loading the page again goes on in the room you were in, from its start, until you close the tab.
 
 ## Change it
 

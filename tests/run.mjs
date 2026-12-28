@@ -608,6 +608,17 @@ if (!only) {
     return openPage();
   });
 
+  test('시계가 뒤로 가도 새로고침한 판이 이어지고, 걸린 시간은 0부터 센다', async () => {
+    const page = await openPage();
+    await page.cdp('Page.addScriptToEvaluateOnNewDocument', { source: `sessionStorage['room-escape-minigame/run'] ??= JSON.stringify({ rooms: ${JSON.stringify(present.join())}, hash: '', index: ${present.length - 1}, results: Array(${present.length - 1}).fill('open'), hints: 2, shown: 0, at: Date.now() + 60000, took: null })` });
+    await reload(page);
+    check(await page.evaluate(`!!document.querySelector('.room-${present.at(-1)}') && document.querySelectorAll('.door.is-open').length`) === present.length - 1, '판이 사라집니다');
+    await solve(page, present.at(-1));
+    await page.click('.exit-button');
+    check(!/-|NaN/.test(await page.text('.records dd')), `걸린 시간이 ${await page.text('.records dd')}`);
+    return page;
+  });
+
   test('4번 방의 글이 확인과 취소를 같은 뜻이라고 하지 않는다', async () => {
     const page = await openPage();
     const words = await page.evaluate(`(() => { const { why } = Escape.rooms.find((r) => r.id === 'confirm'); return [why.en, why.ko, HINTS.confirm[0].en, HINTS.confirm[0].ko]; })()`);

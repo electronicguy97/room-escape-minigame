@@ -75,10 +75,11 @@
     let run;
     try { run = JSON.parse(sessionStorage.getItem(KEY)); } catch { return false; }
     const count = (n, most) => Number.isInteger(n) && n >= 0 && n <= most;
-    if (run?.rooms !== order() || run.hash !== location.hash || !count(run.index, rooms.length) || !count(run.hints, Infinity) || !count(run.shown, 9)
-      || !count(run.at, Date.now()) || (run.index === rooms.length && !count(run.took, Infinity)) || !Array.isArray(run.results) || run.results.length > rooms.length
+    if (run?.rooms !== order() || run.hash !== location.hash || !count(run.index, rooms.length) || !count(run.hints, Infinity) || !count(run.shown, Math.min(run.hints, (window.HINTS || {})[order().split(',')[run.index]]?.length ?? 9))
+      || !count(run.at, Infinity) || (run.index === rooms.length ? !count(run.took, Infinity) || run.results?.length !== run.index : run.took !== null) || !Array.isArray(run.results) || run.results.length > rooms.length
       || !run.results.every((one) => [null, 'open', 'skipped'].includes(one))) return false;
-    ({ results, took, hints: hintsSeen, at: startedAt } = run);
+    ({ results, took, hints: hintsSeen } = run);
+    startedAt = Math.min(run.at, Date.now()); // the clock may have been set back
     if (run.index === rooms.length) showEnding();
     else showRoom(run.index, run.shown);
     if (results[index] === 'open') { leaveRoom(); showCleared(rooms[index]); }
@@ -167,7 +168,7 @@
 
   function showEnding() {
     index = rooms.length;
-    took ??= Math.round((Date.now() - startedAt) / 1000);
+    took ??= Math.max(0, Math.round((Date.now() - startedAt) / 1000));
     save();
     const seconds = took;
     const time = seconds < 60 ? [WORDS.seconds, seconds] : [WORDS.minutes, Math.floor(seconds / 60), seconds % 60];
