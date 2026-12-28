@@ -238,6 +238,8 @@ img { pointer-events: none; }
   /* One row beside the buttons: only the newest hint, so the page never needs scrolling. */
   .hints { flex: 1; margin-left: 12px; line-height: 24px; }
   .hints li:not(:last-child) { display: none; }
+  /* A tablet on its side is narrower: a long answer takes a third line there. */
+  @media (max-width: 1199px) { .frame-foot { height: auto; } }
 
   .stage.is-art > *, .cover > *, .cleared > * { --k: min(3px, 100cqw / 400); }
   .stage.is-art { height: calc(200 * min(3px, 100vw / 400)); }

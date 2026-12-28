@@ -571,6 +571,28 @@ if (!only) {
     return page;
   });
 
+  test('눕힌 태블릿 폭(1100~1199)에서도 글과 버튼이 칸 안에 있다', async () => {
+    for (const width of [1100, 1150, 1199]) for (const id of present) {
+      const page = await openPage({ hash: `#${id}`, width, height: 768 });
+      const inside = async (where) => {
+        await page.tidy(`${id} ${width} ${where}`);
+        const out = await page.evaluate(`[...document.querySelectorAll('.stage .panel')].filter((p) => p.checkVisibility()).map((p) => { const box = p.getBoundingClientRect(); return Math.max(...[...p.querySelectorAll('button, li, p')].filter((n) => n.checkVisibility()).map((n) => n.getBoundingClientRect().bottom)) - box.bottom; }).filter((over) => over > 0)`);
+        check(!out.length, `${id} ${width} ${where}: 칸 밖으로 ${out}px 나갑니다`);
+      };
+      await inside('시작할 때');
+      if (width === 1100) await page.shot(`${id}-1100`);
+      for (let n = 0; n < 3; n += 1) await page.click('.hint-button');
+      await inside('힌트를 다 연 뒤');
+      if (id === 'consent') { // with the longest line beside the button
+        await page.evaluate(`for (let n = 0; n < 6; n += 1) for (const id of ['vote', 'first']) { const box = document.querySelector('[data-id="' + id + '"]'); if (!box.checked) box.click(); if (box.checked) box.click(); }`);
+        check((await page.text('.status')).includes('\n'), '다시 켜진 항목과 도움말이 나오지 않습니다');
+        await inside('여러 번 다시 켜진 뒤');
+      }
+      await page.close();
+    }
+    return openPage();
+  });
+
   test('Windows 고대비에서 체크칸이 켜진 것과 꺼진 것이 다르게 보인다', async () => {
     const page = await openPage({ hash: '#consent' });
     await page.cdp('Emulation.setEmulatedMedia', { features: [{ name: 'forced-colors', value: 'active' }] });
