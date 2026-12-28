@@ -16,7 +16,7 @@ window.HINTS = {
     { en: 'Press the "Step outside" mat in front of the door.', ko: '문 앞의 "안녕히 가세요" 발판을 누르세요.' },
   ],
   confirm: [
-    { en: 'Read each question to the end. OK and Cancel always mean the same thing.', ko: '질문을 끝까지 읽으세요. 확인과 취소의 뜻은 늘 같습니다.' },
+    { en: 'Read each question to the end. OK is always yes, and Cancel is always no.', ko: '질문을 끝까지 읽으세요. 확인은 늘 물어본 대로 한다는 뜻이고, 취소는 늘 하지 않는다는 뜻입니다.' },
     { en: 'Untangle the double negatives, then pick the answer that gets you out.', ko: '"취소"가 겹친 말을 풀어서, 나가겠다는 쪽을 고르세요.' },
     { en: 'From question 1, press OK, Cancel, OK, OK, Cancel, Cancel.', ko: '1번 질문부터 확인, 취소, 확인, 확인, 취소, 취소를 차례로 누르세요.' },
   ],

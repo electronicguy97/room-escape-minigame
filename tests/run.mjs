@@ -564,6 +564,13 @@ if (!only) {
     await page.evaluate('window.old = true; location.reload()');
     await page.until('!window.old && document.readyState === "complete" && !!document.querySelector("main > *")', '다시 열리지 않습니다');
   };
+  test('4번 방의 글이 확인과 취소를 같은 뜻이라고 하지 않는다', async () => {
+    const page = await openPage();
+    const words = await page.evaluate(`(() => { const { why } = Escape.rooms.find((r) => r.id === 'confirm'); return [why.en, why.ko, HINTS.confirm[0].en, HINTS.confirm[0].ko]; })()`);
+    for (const one of words) check(!/the same thing|같은 뜻|뜻은 늘 같/.test(one), one);
+    return page;
+  });
+
   test('틀: 나간 방만 불이 꺼지고 마지막은 새벽이다', async () => {
     const page = await openPage();
     await page.evaluate(`(() => {
