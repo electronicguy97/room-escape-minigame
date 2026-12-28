@@ -689,6 +689,7 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     restart: { en: 'Restart room', ko: '방 처음부터' },
     skip: { en: 'Skip this room', ko: '이 방 건너뛰기' },
   };
+  const MOMENT_MS = 600;
   const rooms = [];
   window.Escape = { rooms, words: WORDS, addRoom: (room) => rooms.push(room) };
 
@@ -890,10 +891,11 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
       left = true;
       if (typeof cleanup === 'function') cleanup();
     };
-    const clear = () => {
+    // byTime: the room let the player out by itself, not because of a press
+    const clear = ({ byTime } = {}) => {
       if (left) return; // a late timer from a room that is already gone
       leaveRoom();
-      showCleared(room);
+      showCleared(room, byTime);
     };
     try {
       cleanup = room.mount(stage, { clear });
@@ -905,14 +907,28 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
     }
   }
 
-  function showCleared(room) {
+  // Runs go() on a press, but not on one meant for the screen before: made in the first moment, or held since then.
+  function afterAMoment(node, go) {
+    const opens = performance.now() + MOMENT_MS;
+    let early; // the press under way came too soon
+    node.addEventListener('pointerdown', () => { early = performance.now() < opens; });
+    node.addEventListener('keydown', ({ repeat }) => { early = repeat ? early ?? true : performance.now() < opens; });
+    return () => {
+      const tooSoon = early || performance.now() < opens;
+      early = undefined;
+      if (!tooSoon) go();
+    };
+  }
+
+  function showCleared(room, byTime) {
     results[index] = 'open';
     save();
     drawDoors();
     setScreen('cleared');
     const cleared = el('section', 'cleared');
     const box = el('div', 'cleared-box');
-    const next = button(index + 1 < rooms.length ? WORDS.next : WORDS.outside, goNext);
+    const next = button(index + 1 < rooms.length ? WORDS.next : WORDS.outside, () => onward());
+    const onward = byTime ? afterAMoment(next, goNext) : goNext;
     box.append(el('p', 'cleared-title', WORDS.out));
     if (room.why) box.append(el('p', 'cleared-why', room.why));
     // The focus goes to the button, so a screen reader hears the text above it from there.
@@ -2340,7 +2356,7 @@ window.HINTS = {
         waited += now - last;
         last = now;
         if (state === 'quiet' && waited >= QUIET_MS) enter('asking');
-        else if (state === 'asking' && waited >= NOTICE_MS) { api.clear(); return true; }
+        else if (state === 'asking' && waited >= NOTICE_MS) { api.clear({ byTime: true }); return true; }
         else if (state === 'asking') Lang.text(find('.asking'), WORDS.asking, seconds());
         return false;
       }

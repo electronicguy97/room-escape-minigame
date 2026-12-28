@@ -245,6 +245,7 @@ async function solve(page, id) {
   ])`);
   if (id === 'away') await page.evaluate('pass(18000)'); // this room is left by waiting
   await page.until(CLEARED, 'solve가 끝났는데 방을 나오지 못했습니다');
+  if (id === 'away') await page.evaluate('late(600)'); // and the way on opens a moment later
 }
 
 // ---- Tests
@@ -725,6 +726,17 @@ if (!only) {
     return page;
   });
 
+  test('누름으로 나오는 방은 나온 뒤 바로 다음 방으로 갈 수 있다', async () => {
+    for (const id of present.filter((one) => one !== 'away')) {
+      const page = await openPage({ hash: `#${id}` });
+      await solve(page, id);
+      await page.key('Enter', 13, '\r');
+      check(!(await page.evaluate(CLEARED)), `${id}: 바로 누른 것이 듣지 않습니다`);
+      await page.close();
+    }
+    return openPage();
+  });
+
   test('4번 방의 글이 확인과 취소를 같은 뜻이라고 하지 않는다', async () => {
     const page = await openPage();
     const words = await page.evaluate(`(() => { const { why } = Escape.rooms.find((r) => r.id === 'confirm'); return [why.en, why.ko, HINTS.confirm[0].en, HINTS.confirm[0].ko]; })()`);
@@ -1095,6 +1107,7 @@ if (!only || only === 'away') {
     check(await at(page) === 'hint-button', `안 뜬 안내의 버튼에 멈춥니다: ${await at(page)}`);
     await pass(page, 17000);
     check(await page.evaluate(CLEARED) && await at(page) === 'exit-button', '나간 뒤 초점이 다음 버튼에 없습니다');
+    await page.evaluate('late(600)');
     await page.key('Enter', 13, '\r');
     check(await page.text('.cover-title') === say('You made it out', '밖으로 나왔습니다'), '키보드로 끝 화면에 가지 못합니다');
     return page;
@@ -1221,6 +1234,90 @@ if (!only || only === 'away') {
       await page.close();
     }
     return enter();
+  });
+
+  test('away: 시간이 내보낸 직후의 누름은 까닭 화면을 넘기지 않는다', async () => {
+    const keyed = async (page, key, type, autoRepeat = false) => page.cdp('Input.dispatchKeyEvent', { type, key, code: key === ' ' ? 'Space' : key, windowsVirtualKeyCode: key === ' ' ? 32 : 13, ...(type === 'keyDown' && { text: key === ' ' ? ' ' : '\r', autoRepeat }) });
+    const out = (page) => page.evaluate(`${CLEARED} && document.activeElement.className === 'exit-button'`);
+    const ended = (page) => page.evaluate('!!document.querySelector(".is-ending")');
+    for (const [key, code, text] of [['Enter', 13, '\r'], [' ', 32, ' ']]) for (const button of ['.leave', '.stay']) {
+      const what = `${key === ' ' ? 'Space' : key} ${button}`;
+      const page = await enter();
+      const leave = async () => {
+        await page.click('.leave');
+        await pass(page, 7000);
+        await page.evaluate(`document.querySelector('${button}').focus()`);
+        await pass(page, 10000);
+        check(await out(page), `${what}: 나온 화면이 아닙니다`);
+      };
+      await leave();
+      await page.key(key, code, text);
+      await page.evaluate('late(550)');
+      await page.key(key, code, text);
+      check(await out(page), `${what}: 나온 직후의 누름이 까닭 화면을 넘깁니다`);
+      check(await page.evaluate('!document.querySelector(".exit-button").matches(":disabled, [aria-disabled]")'), '다음 버튼이 다르게 읽힙니다');
+      await page.evaluate('late(50)');
+      await page.key(key, code, text);
+      check(await ended(page), `${what}: 잠깐 뒤에도 눌리지 않습니다`);
+      await page.close();
+
+      // Held down since before the way out, and then since just after it.
+      for (const early of [true, false]) {
+        const held = await enter();
+        await held.click('.leave');
+        await pass(held, 7000);
+        await held.evaluate(`document.querySelector('${button}').focus()`);
+        await pass(held, 9950);
+        if (early) await held.evaluate('late(50)'); // the time is up, and no tick has seen it yet
+        else await pass(held, 50);
+        await keyed(held, key, 'keyDown');
+        if (early && key === ' ') await pass(held, 50);
+        check(await out(held), `${what}: 나온 화면이 아닙니다`);
+        for (let n = 0; n < 4; n += 1) { await held.evaluate('late(300)'); await keyed(held, key, 'keyDown', true); }
+        await keyed(held, key, 'keyUp');
+        check(await out(held), `${what}: 누르고 있자 까닭 화면이 넘어갑니다`);
+        await held.key(key, code, text);
+        check(await ended(held), `${what}: 떼었다가 다시 눌러도 눌리지 않습니다`);
+        await held.close();
+      }
+    }
+
+    const page = await enter({ width: 320, height: 568, touch: true });
+    const tap = async ([x, y]) => {
+      await page.cdp('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+      await page.cdp('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+      await sleep(100);
+    };
+    await page.click('.leave');
+    await page.evaluate('scrollTo(0, 0)');
+    const box = (selector) => page.evaluate(`(() => { const { left, top, right, bottom } = document.querySelector('${selector}').getBoundingClientRect(); return [left, top, right, bottom]; })()`);
+    const was = await box('.leave');
+    await pass(page, 7000);
+    await page.evaluate('scrollTo(0, 0)');
+    await pass(page, 10000);
+    const now = await box('.exit-button');
+    const place = [0, 1].map((i) => (Math.max(was[i], now[i]) + Math.min(was[i + 2], now[i + 2])) / 2); // where the two buttons share the screen
+    check(await page.evaluate(`document.elementFromPoint(${place}).className`) === 'exit-button', '다음 버튼이 나가기가 있던 자리에 없어 볼 것이 없습니다');
+    await tap(place);
+    check(await out(page), '손가락: 나온 직후의 누름이 까닭 화면을 넘깁니다');
+    await page.evaluate('late(600)');
+    await tap(place);
+    check(await ended(page), '손가락: 잠깐 뒤에도 눌리지 않습니다');
+    return page;
+  });
+
+  test('away: 시간이 내보낸 뒤 낭독기가 누르는 것도 잠깐 뒤에는 된다', async () => {
+    const page = await enter();
+    await page.click('.leave');
+    await pass(page, 7000);
+    await pass(page, 10000);
+    await page.key('Enter', 13, '\r');
+    await page.click('.exit-button');
+    check(await page.evaluate(CLEARED), '바로 넘어갑니다');
+    await page.evaluate('late(600)');
+    await page.click('.exit-button'); // a click with no key or finger before it
+    check(await page.evaluate('!!document.querySelector(".is-ending")'), '눌리지 않습니다');
+    return page;
   });
 
   test('away: 처음부터 다시 하거나 새로고침하면 재지 않는 상태로 돌아간다', async () => {

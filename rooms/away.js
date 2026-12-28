@@ -100,7 +100,7 @@
         waited += now - last;
         last = now;
         if (state === 'quiet' && waited >= QUIET_MS) enter('asking');
-        else if (state === 'asking' && waited >= NOTICE_MS) { api.clear(); return true; }
+        else if (state === 'asking' && waited >= NOTICE_MS) { api.clear({ byTime: true }); return true; }
         else if (state === 'asking') Lang.text(find('.asking'), WORDS.asking, seconds());
         return false;
       }
