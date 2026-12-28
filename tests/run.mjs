@@ -626,6 +626,80 @@ if (!only) {
     return openPage();
   });
 
+  // What an earlier version of the game kept: the run in seven rooms, without the eighth.
+  const SEVEN = ['runaway', 'consent', 'disguise', 'confirm', 'progress', 'switch', 'form'];
+  const openWith = async (run) => {
+    const page = await openPage({ width: 360 });
+    await page.evaluate(`sessionStorage['room-escape-minigame/run'] = ${JSON.stringify(JSON.stringify({ rooms: SEVEN.join(), hash: '', index: 0, results: [], hints: 0, shown: 0, at: Date.now() - 60000, took: null, ...run }))}`);
+    await reload(page);
+    return page;
+  };
+  const doors = (page) => page.evaluate('[".door", ".door.is-open", ".door.is-skipped"].map((s) => document.querySelectorAll(s).length).join()');
+
+  test('방이 일곱일 때 하던 판은 하던 방에서 이어지고, 일곱째 뒤에 여덟째가 나온다', async () => {
+    const page = await openWith({ index: 3, results: ['open', 'skipped', 'open'], hints: 4, shown: 1 });
+    check(await page.evaluate('!!document.querySelector(".room-confirm")') && await doors(page) === '8,2,1', `하던 방이 아닙니다: ${await doors(page)}`);
+    check(await page.evaluate('document.querySelectorAll(".hints li").length') === 1, '연 힌트가 이어지지 않습니다');
+    await reload(page);
+    check(await page.evaluate('!!document.querySelector(".room-confirm")') && await doors(page) === '8,2,1', '한 번 더 새로고침하면 사라집니다');
+    for (const id of [...SEVEN.slice(3), 'away']) {
+      check(await page.evaluate(`!!document.querySelector('.room-${id}')`), `${id} 방이 나오지 않습니다`);
+      await solve(page, id);
+      await page.click('.exit-button');
+    }
+    const end = await page.text('.records');
+    check(end.includes(say('Hints4', '힌트4번')) && end.includes(say('Skipped rooms1', '건너뛴 방1개')), `기록이 ${end}`);
+    check(await page.evaluate('document.querySelectorAll(".building .sprite").length') === 7, '나온 방 일곱의 불이 꺼지지 않습니다');
+    return page;
+  });
+
+  test('방이 일곱일 때 일곱째 방에서 나와 있던 판은 여덟째 방으로 간다', async () => {
+    const page = await openWith({ index: 6, results: Array(7).fill('open'), shown: 3, hints: 3 });
+    check(await page.evaluate(CLEARED) && await page.text('.exit-button') === say('Next room', '다음 방'), `나온 화면이 아닙니다: ${await page.text('.exit-button')}`);
+    await page.click('.exit-button');
+    check(await page.evaluate('!!document.querySelector(".room-away")') && await doors(page) === '8,7,0', '여덟째 방이 나오지 않습니다');
+    return page;
+  });
+
+  test('방이 일곱일 때 끝낸 사람은 끝 화면을 다시 보고, 처음부터 다시 하면 여덟 방이다', async () => {
+    const page = await openWith({ index: 7, results: ['open', 'open', 'skipped', 'open', 'open', 'open', 'open'], hints: 3, shown: 3, took: 125 });
+    for (let n = 0; n < 2; n += 1) { // the second time it is a run of eight rooms
+      check(await page.text('.cover-title') === say('You made it out', '밖으로 나왔습니다'), '끝 화면이 아닙니다');
+      const facts = await page.evaluate('[...document.querySelectorAll(".records dd")].map((dd) => dd.textContent).join()');
+      check(facts === say('2 min 5 sec,3,1', '2분 5초,3번,1개'), `기록이 달라졌습니다: ${facts}`);
+      check(await page.evaluate('[...document.querySelectorAll(".building .sprite")].map((s) => s.dataset.art.slice(13)).join()') === 'runaway,consent,confirm,progress,switch,form', '나온 방만 불이 꺼져야 합니다');
+      check(await page.evaluate('document.querySelectorAll(".makers li").length') === 8 && !/undefined|null/.test(await page.text('.makers')), '방 목록이 이상합니다');
+      await page.shot(`ending-seven-${n}`);
+      await reload(page);
+    }
+    await page.click('.exit-button');
+    await page.click('.exit-button');
+    check(await doors(page) === '8,0,0', '다시 시작한 판이 여덟 방이 아닙니다');
+    return page;
+  });
+
+  test('방이 일곱일 때의 저장에 틀린 값이 있으면 처음부터 한다', async () => {
+    const ended = { index: 7, results: Array(7).fill('open'), took: 60 };
+    for (const odd of [{ index: 8 }, { index: 3, results: Array(8).fill('open') }, { index: 2, took: 5 }, { shown: 2, hints: 1 }, { hash: '#form' }, { rooms: SEVEN.slice(0, 6).join() }, { rooms: SEVEN.toReversed().join() }, { rooms: SEVEN },
+      { ...ended, took: null }, { ...ended, took: -1 }, { ...ended, results: Array(6).fill('open') }, { ...ended, results: Array(8).fill('open') }, { ...ended, results: null }, { ...ended, results: Array(7).fill('x') }]) {
+      const page = await openWith(odd);
+      check(await page.evaluate('!!document.querySelector(".is-start")'), `${JSON.stringify(odd)}: 시작 화면이 아닙니다`);
+      check(page.problems.length === 0, page.problems.join());
+      await page.close();
+    }
+    return openPage();
+  });
+
+  test('처음 공개한 판이 남긴 것(고른 언어뿐)으로 열면 그 언어의 시작 화면이다', async () => {
+    const page = await openPage({ lang: null });
+    await page.evaluate(`sessionStorage.clear(); localStorage.clear(); localStorage['room-escape-minigame/lang'] = '${say('en', 'ko')}'`);
+    await reload(page);
+    check(await page.text('.is-start .cover-title') === say('Room Escape Minigame', '방탈출 미니게임'), '시작 화면이 아닙니다');
+    await page.click('.exit-button');
+    check(await doors(page) === '8,0,0', '여덟 방이 아닙니다');
+    return page;
+  });
+
   test('시계가 뒤로 가도 새로고침한 판이 이어지고, 걸린 시간은 0부터 센다', async () => {
     const page = await openPage();
     await page.cdp('Page.addScriptToEvaluateOnNewDocument', { source: `sessionStorage['room-escape-minigame/run'] ??= JSON.stringify({ rooms: ${JSON.stringify(present.join())}, hash: '', index: ${present.length - 1}, results: Array(${present.length - 1}).fill('open'), hints: 2, shown: 0, at: Date.now() + 60000, took: null })` });
