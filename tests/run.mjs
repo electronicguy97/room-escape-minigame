@@ -622,6 +622,19 @@ if (!only) {
     return openPage();
   });
 
+  test('링크를 받은 사람에게 보일 설명과 그림, 탭 아이콘이 있고, 밖에서 불러오는 것은 없다', async () => {
+    const page = await openPage();
+    const of = (selector, name = 'content') => page.evaluate(`document.querySelector(${JSON.stringify(selector)})?.getAttribute('${name}') ?? ''`);
+    for (const selector of ['meta[name="description"]', 'meta[property="og:title"]', 'meta[property="og:description"]', 'meta[property="og:url"]', 'meta[name="twitter:card"]']) check((await of(selector)).length > 5, `${selector}가 없습니다`);
+    const picture = await of('meta[property="og:image"]');
+    const base = 'https://electronicguy97.github.io/room-escape-minigame/';
+    check(picture.startsWith(base) && existsSync(path.join(ROOT, picture.slice(base.length))), `그림이 ${picture}`);
+    const png = readFileSync(path.join(ROOT, picture.slice(base.length)));
+    check([png.readUInt32BE(16), png.readUInt32BE(20)].join() === '1200,630' && png.length < 300000, '그림의 크기가 다릅니다');
+    check((await of('link[rel="icon"]', 'href')).startsWith('data:image/'), '탭 아이콘이 없습니다');
+    return page;
+  });
+
   test('틀: 나간 방만 불이 꺼지고 마지막은 새벽이다', async () => {
     const page = await openPage();
     await page.evaluate(`(() => {
