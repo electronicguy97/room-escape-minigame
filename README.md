@@ -46,6 +46,7 @@ node tests/run.mjs             # the source files, in both languages
 node tests/run.mjs --packed    # the packed file
 node tests/run.mjs runaway     # one room
 node tests/run.mjs --lang ko   # one language
+node tests/run.mjs --name away # tests whose name matches (a regular expression)
 ```
 
 The tests run in Chrome or Edge. Rooms 1 to 7 were also played through once in Firefox and in WebKit, the engine behind Safari, on a Windows PC, at phone sizes with imitated touch. The game has not been tried on a real phone or with a real screen reader.

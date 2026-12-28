@@ -46,6 +46,7 @@ node tests/run.mjs             # 합치기 전 파일, 두 언어 모두
 node tests/run.mjs --packed    # 합친 파일
 node tests/run.mjs runaway     # 방 하나만
 node tests/run.mjs --lang ko   # 한 언어만
+node tests/run.mjs --name away # 이름이 맞는 시험만 (정규식)
 ```
 
 시험은 Chrome이나 Edge로 돌아갑니다. 1번부터 7번 방까지는 Windows PC에서 Firefox와, 사파리의 바탕인 WebKit으로도 한 번씩 해 봤고, 휴대폰 크기와 터치는 흉내로 봤습니다. 실제 휴대폰과 실제 화면 읽기 프로그램으로는 해 보지 않았습니다.
